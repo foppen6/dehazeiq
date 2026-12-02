@@ -24,6 +24,7 @@ from dehazeiq import pipeline  # noqa: E402
 from dehazeiq.project import Project  # noqa: E402
 
 PORT = 8791
+BASE = f"http://127.0.0.1:{PORT}"  # inte localhost: på Mac kan det bli IPv6
 VIEWS = ["import", "analyze", "proposals", "export", "music", "queue", "storage"]
 
 
@@ -35,7 +36,13 @@ def main():
     pipeline.auto(lambda *a, **k: None, p.id, [str(media)])
     from dehazeiq import app
     threading.Thread(target=lambda: app.main(["--port", str(PORT), "--no-browser"]), daemon=True).start()
-    time.sleep(3)
+    import urllib.request
+    for _ in range(60):  # vänta tills servern svarar
+        try:
+            urllib.request.urlopen(f"{BASE}/api/info", timeout=2)
+            break
+        except OSError:
+            time.sleep(0.5)
     problems = []
     with sync_playwright() as pw:
         b = pw.chromium.launch()
@@ -43,7 +50,7 @@ def main():
             pg = b.new_page(viewport={"width": w, "height": h})
             errs = []
             pg.on("pageerror", lambda e: errs.append(str(e)[:200]))
-            pg.goto(f"http://localhost:{PORT}/")
+            pg.goto(f"{BASE}/")
             pg.wait_for_timeout(2000)
             pg.evaluate(f"localStorage.setItem('tv.pid', {p.id!r})")
             pg.reload()
