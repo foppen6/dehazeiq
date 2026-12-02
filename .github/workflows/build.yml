@@ -112,7 +112,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 20
         run: |
-          FF="$(dirname "$(find dist/DeHazeIQ.app -name ffmpeg -type f | head -1)")"
+          FF="$PWD/packaging/ffmpeg"
           echo "FFmpeg: $FF"
           PATH="$FF:$PWD/packaging/ffmpeg:$PATH" python tests/workflow_test.py
 
@@ -122,7 +122,7 @@ jobs:
         run: |
           pip install playwright
           python -m playwright install chromium
-          FF="$(dirname "$(find dist/DeHazeIQ.app -name ffmpeg -type f | head -1)")"
+          FF="$PWD/packaging/ffmpeg"
           PATH="$FF:$PWD/packaging/ffmpeg:$PATH" python tests/ui_test.py
 
       - name: Skapa DMG
