@@ -24,6 +24,7 @@ jobs:
           python-version: "3.12"
 
       - name: Hämta FFmpeg
+        timeout-minutes: 25
         run: bash packaging/get_ffmpeg_mac.sh
 
       - name: Hämta llama.cpp (djupanalys)

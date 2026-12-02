@@ -7,7 +7,7 @@ rm -rf ffmpeg && mkdir -p ffmpeg && cd ffmpeg
 
 static_ok=1
 for tool in ffmpeg ffprobe; do
-  if curl -fsSL --retry 3 -o "$tool.zip" \
+  if curl -fsSL --retry 3 --connect-timeout 20 --max-time 240 -o "$tool.zip" \
        "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/$tool.zip"; then
     unzip -oq "$tool.zip" && rm -f "$tool.zip"
   else
