@@ -23,7 +23,8 @@ from urllib.parse import parse_qs, unquote, urlparse
 import cv2
 
 from . import (TAGLINE, __version__, ai, cliptext, divelog, editor, effects, generator, i18n, media, musiclib,
-               cards, pipeline, prompt, render, search, tagging, templates, vlm, whisper)
+               captions, cards, pipeline, prefs, prompt, render, search, storage, tagging, templates, vlm,
+               whisper)
 from .config import FILM_TYPES, FORMATS, HOME, LOOKS, PLATFORMS, PROJECTS_DIR, STYLES
 from .project import JOBS, Project, auto_name, project_lock, save_default_settings
 
@@ -61,6 +62,9 @@ def _lean(o, depth=0):
         if "proposals" in o or "proposal" in o:
             o = dict(o)
             o.pop("i18n_cache", None)
+            tr = o.pop("trash", None)
+            if tr:
+                o["trash_n"] = len(tr.get("proposals") or [])
             for k in ("proposals", "proposal"):
                 if k in o:
                     o[k] = _lean(o[k], depth + 1)
@@ -527,6 +531,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(lan_status())
         if api == ["templates"]:
             return self._json({"templates": templates.public()})
+        if api == ["prefs"]:
+            return self._json(prefs.load())
+        if api == ["storage"]:
+            return self._json(storage.overview())
         if api == ["cards"]:  # inkopplade minneskort/kameror med nya klipp
             if self.is_remote:
                 return self._json({"cards": []})
@@ -657,6 +665,34 @@ class Handler(BaseHTTPRequestHandler):
                        label=f"Mall: {tpl['name']}" if tpl else _auto_label(plans),
                        project_name=p.data["name"])
             return self._json(_project_view(p), HTTPStatus.CREATED)
+        if api == ["prefs"]:
+            if self.is_remote:
+                raise ApiError("Det här görs på datorn.", HTTPStatus.FORBIDDEN)
+            try:
+                return self._json(prefs.update(**{k: body.get(k) for k in prefs.DEFAULTS if k in body}))
+            except ValueError as e:
+                raise ApiError(str(e))
+        if api == ["reveal"]:  # visa en exporterad fil i Finder/Utforskaren
+            if self.is_remote:
+                raise ApiError("Det här görs på datorn.", HTTPStatus.FORBIDDEN)
+            f = Path(str(body.get("path") or "")).expanduser()
+            roots = [PROJECTS_DIR.resolve()]
+            ed = prefs.load().get("export_dir")
+            if ed:
+                roots.append(Path(ed).expanduser().resolve())
+            try:
+                rf = f.resolve()
+            except OSError:
+                raise ApiError("Filen finns inte", HTTPStatus.NOT_FOUND)
+            if not rf.exists() or not any(r == rf or r in rf.parents for r in roots):
+                raise ApiError("Filen finns inte", HTTPStatus.NOT_FOUND)
+            reveal(rf)
+            return self._json({"ok": True})
+        if api == ["storage", "clean"]:  # städa: förhandsvisningar, temporärt, (exporter som kopierats)
+            if self.is_remote:
+                raise ApiError("Det här görs på datorn.", HTTPStatus.FORBIDDEN)
+            ids = body.get("ids") or []
+            return self._json(storage.clean(ids, body.get("level") or "light"))
         if api == ["cards", "ignore"]:
             cards.ignore(body.get("path", ""))
             return self._json({"ok": True})
@@ -841,6 +877,10 @@ class Handler(BaseHTTPRequestHandler):
             JOBS.start(p.id, "auto", pipeline.auto, p.id, None, label="Analys och förslag",
                        project_name=p.data["name"])
             return self._json({"ok": True})
+        if action == ["unarchive"]:
+            JOBS.start(p.id, "restore", pipeline.restore_proxies, p.id, label="Återställer arkiverat projekt",
+                       project_name=p.data["name"])
+            return self._json({"ok": True})
         if action == ["fromclips"]:  # användaren valde klippen, AI:n klipper ihop dem
             ids = [c for c in body.get("clip_ids") or [] if c in p.data["clips"]]
             if not ids:
@@ -882,6 +922,9 @@ class Handler(BaseHTTPRequestHandler):
             JOBS.start(p.id, "auto", pipeline.auto, p.id, None, exp if exp.get("auto") else None,
                        label=f"Mall: {t['name']}", project_name=p.data["name"])
             return self._json({"ok": True, "settings": p.data["settings"]})
+        if action == ["unclear"]:  # ångra Börja om
+            n = p.undo_clear()
+            return self._json({"restored": n, "proposals": p.data.get("proposals", [])})
         if action == ["clear"]:  # börja om från början
             n = p.clear_proposals(bool(body.get("keep_favorites", True)))
             return self._json({"removed": n, "proposals": p.data.get("proposals", [])})
@@ -1144,8 +1187,15 @@ class Handler(BaseHTTPRequestHandler):
                 f = (p.renders / name).resolve()
                 if p.renders.resolve() not in f.parents or not f.exists():
                     raise ApiError("Filen finns inte", HTTPStatus.NOT_FOUND)
+                dest = prefs.export_dir(p.data["name"])
+                if dest and (dest / f.name).exists():  # visa kopian i exportmappen
+                    f = dest / f.name
                 reveal(f)
                 return self._json({"ok": True})
+            if verb == "caption":
+                prop = p.proposal(prop_id)
+                pf = body.get("platform") or prop.get("platform") or "reels"
+                return self._json(captions.make(p, prop, pf, body.get("lang") or "sv"))
         raise ApiError("Hittades inte", HTTPStatus.NOT_FOUND)
 
 
@@ -1184,6 +1234,16 @@ def start_server(port: int, lan: bool = False):
     if lan:
         st = start_lan(port + 1)
         print("Mobil via wifi:", ", ".join(st["urls"]) or f"port {st['port']}", "· kod:", st["key"])
+    def _autoclean():
+        try:
+            n = storage.autoclean()
+            if n:
+                print(f"Städade {n / 1e6:.0f} MB gamla tillfälliga filer")
+        except Exception as e:  # noqa: BLE001
+            print("Autostädning:", e)
+    ac = threading.Timer(20.0, _autoclean)
+    ac.daemon = True
+    ac.start()
     upd = threading.Timer(4.0, check_update)
     upd.daemon = True
     upd.start()

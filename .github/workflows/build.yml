@@ -108,6 +108,19 @@ jobs:
         run: |
           DEHAZEIQ_WHISPER="$(find dist/DeHazeIQ.app -name whisper-cli | head -1)" python tests/whisper_test.py
 
+      - name: Test av arbetsflödet (mallar, redigering, export, lagring, minneskort)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python tests/workflow_test.py
+
+      - name: Test av gränssnittet i webbläsare (dator och mobil)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          pip install playwright
+          python -m playwright install chromium
+          python tests/ui_test.py
+
       - name: Skapa DMG
         run: |
           mkdir -p dmg

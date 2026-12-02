@@ -95,6 +95,8 @@ class Project:
                     "clips": len(data.get("clips", {})),
                     "duration": round(sum(c.get("duration", 0) for c in clips), 1),
                     "modified": f.stat().st_mtime,
+                    "archived": bool(data.get("archived")),
+                    "proposals": len(data.get("proposals") or []),
                 })
         out.sort(key=lambda p: -p["modified"])
         return out
@@ -207,20 +209,47 @@ class Project:
         return len(gone)
 
     def clear_proposals(self, keep_favorites=True):
-        """Börja om: tar bort alla förslag (utom favoriter om så önskas) och deras
-        förhandsvisningar. Exporterade filmer ligger kvar. Returnerar antal borttagna."""
+        """Börja om: tar bort alla förslag (utom favoriter om så önskas). De borttagna läggs i en
+        papperskorg som kan ångras en stund; deras förhandsvisningar tas bort när korgen töms.
+        Exporterade filmer ligger kvar. Returnerar antal borttagna."""
+        self.purge_trash()
         with _LOCK:
             self.reload()
             ps = self.data.get("proposals", [])
             keep = [p for p in ps if keep_favorites and p.get("favorite")]
             gone = [p for p in ps if p not in keep]
             self.data["proposals"] = keep
+            self.data["trash"] = {"time": time.time(), "proposals": gone}
             self.save()
-        for p in gone:  # förhandsvisningar (även språkvarianter), inte exporterade filmer
+        for f in (self.dir / "shots").glob("*.mp4"):
+            f.unlink(missing_ok=True)
+        return len(gone)
+
+    def undo_clear(self):
+        with _LOCK:
+            self.reload()
+            tr = self.data.pop("trash", None) or {}
+            back = tr.get("proposals") or []
+            have = {p["id"] for p in self.data.get("proposals", [])}
+            self.data["proposals"] = [p for p in back if p["id"] not in have] + self.data.get("proposals", [])
+            self.save()
+            return len(back)
+
+    def purge_trash(self, older_than=0):
+        """Tömmer papperskorgen: förslagen och deras förhandsvisningar (inte exporter)."""
+        with _LOCK:
+            self.reload()
+            tr = self.data.get("trash") or {}
+            if not tr or time.time() - tr.get("time", 0) < older_than:
+                return 0
+            gone = tr.get("proposals") or []
+            self.data.pop("trash", None)
+            self.save()
+        alive = {p["id"] for p in self.data.get("proposals", [])}
+        for p in gone:
+            if p["id"] in alive:
+                continue
             for f in (self.dir / "renders").glob(f"{p['id']}_preview*.mp4"):
-                f.unlink(missing_ok=True)
-        if not keep:  # inga förslag kvar: gamla förhandsvisningar och klippförhandsvisningar
-            for f in list((self.dir / "renders").glob("*_preview*.mp4")) + list((self.dir / "shots").glob("*.mp4")):
                 f.unlink(missing_ok=True)
         return len(gone)
 

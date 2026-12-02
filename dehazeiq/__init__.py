@@ -1,4 +1,4 @@
 """DeHazeIQ – AI-powered video editing, without the hassle."""
 
-__version__ = "0.30.1"
+__version__ = "0.31.0"
 TAGLINE = "AI-powered video editing, without the hassle"

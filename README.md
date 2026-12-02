@@ -80,6 +80,12 @@ Automatiskt urval:
 
 Format, längd, stil och musik ställs in under **Importera** och gäller även nästa import.
 
+## Tester
+
+`python tests/smoke_test.py` (hela kedjan), `python tests/workflow_test.py` (mallar, redigering,
+export, lagring, minneskort) och `python tests/ui_test.py` (gränssnittet i Chromium, dator och mobil;
+kräver `pip install playwright && python -m playwright install chromium`). Byggsystemet kör dem på Mac.
+
 ## Hjälp i appen
 
 Knappen **? Hjälp** uppe till höger (eller tangenten **?** / **F1**) öppnar hjälpen: hur varje steg
@@ -109,8 +115,18 @@ för sidan du står på.
 - **Analysen:** peka på ett klipp och tryck **F** (måste med), **X** (välj bort) eller **A** (låt AI
   avgöra). Markera flera med rutan i hörnet (Skift-klick för flera i rad, ⌘A/Ctrl+A för alla) och
   ändra alla på en gång. **Kompakt** visar fler klipp per skärm.
+- **Bildtext och hashtags:** exportrutan visar en färdig inläggstext per plattform (vad som händer,
+  djup/temperatur från dykloggen, hashtags på svenska och engelska) – kopiera eller ändra. Den sparas
+  också som `.text.txt` bredvid filmen.
+- **Exportmapp:** välj under **Lagring** var exporterna ska kopieras (en undermapp per projekt).
+  Filnamnen innehåller projekt, förslag, plattform och upplösning. Notisen har **Öppna mappen**.
+- **Lagring:** se hur mycket varje projekt tar, **Städa** (förhandsvisningar och tillfälligt),
+  **Städa + exporter** (det som redan finns i exportmappen) eller **Arkivera** (även proxyfilerna;
+  återställ när du vill redigera). Tillfälliga filer äldre än 14 dagar städas automatiskt.
+- **Projektmeny:** ⋯ på projektfliken (eller högerklick) – byt namn, arkivera, ta bort. Sökfält i
+  projektlistan när du har många projekt.
 - **Börja om:** knappen **Börja om** på förslagssidan tar bort alla förslag och deras
-  förhandsvisningar (välj om favoriterna ska behållas). Klipp, analys och exporterade filmer ligger kvar.
+  förhandsvisningar (välj om favoriterna ska behållas) – och går att ångra en stund efteråt. Klipp, analys och exporterade filmer ligger kvar.
 - **Förslagen:** **Kompakt lista** visar ett förslag per rad. **Jämför** två förslag sida vid sida
   och spela dem samtidigt (mellanslag spelar/pausar).
 - **Redigeraren:** **S** delar klippet vid markören, **Q/W** kapar början/slutet, **T** lägger en

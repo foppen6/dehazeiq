@@ -545,6 +545,12 @@ function statusCell(c) {
   return '<span class="st-wait">Väntar</span>';
 }
 
+function archivedBanner() {
+  if (!P() || !P().archived) return "";
+  return `<div class="archbar" role="status">${icon("folder", 16)}<span class="grow">Projektet är <b>arkiverat</b> – proxyfilerna är borttagna för att spara plats. Analysen, förslagen och exporterna finns kvar.</span>
+    ${remote() ? "" : `<button class="btn small primary" data-act="unarchive">Återställ för att redigera</button>`}</div>`;
+}
+
 function viewImport() {
   const cs = clips();
   const total = cs.reduce((a, c) => a + (c.duration || 0), 0);
@@ -555,8 +561,9 @@ function viewImport() {
 
   const side = `<aside class="side" aria-label="Projekt">
     <div class="eyebrow" style="padding:0 8px 8px">Projekt</div>
-    ${state.projects.map((p) => `<div class="proj-row ${p.id === state.pid ? "active" : ""}">
-        <button class="proj" data-proj="${esc(p.id)}"><span>${esc(p.name)}</span><small>${p.clips} klipp · ${fmtLong(p.duration)}</small></button>
+    ${state.projects.length > 6 ? `<input class="field" id="projSearch" type="search" placeholder="Sök projekt …" value="${esc(state.projQ || "")}" aria-label="Sök projekt" style="margin:0 0 8px">` : ""}
+    ${state.projects.map((p) => `<div class="proj-row ${p.id === state.pid ? "active" : ""}" ${state.projQ && !p.name.toLowerCase().includes(state.projQ.trim().toLowerCase()) ? "hidden" : ""}>
+        <button class="proj" data-proj="${esc(p.id)}"><span>${esc(p.name)}</span><small>${p.clips} klipp · ${fmtLong(p.duration)}${p.archived ? " · arkiverat" : ""}</small></button>
         <button class="icon-btn" data-rename="${esc(p.id)}" aria-label="Byt namn på ${esc(p.name)}" title="Byt namn">${icon("pen", 15)}</button>
         ${remote() ? "" : `<button class="icon-btn" data-delete="${esc(p.id)}" aria-label="Ta bort ${esc(p.name)}" title="Ta bort">${icon("trash", 15)}</button>`}
       </div>`).join("") || '<p class="muted" style="padding:0 8px">Inga projekt ännu.</p>'}
@@ -575,7 +582,7 @@ function viewImport() {
   const drop = remote()
     ? `<div class="box"><h2>Importera från datorn</h2><p>Nya klipp läggs till på datorn. Här kan du välja format, längd, stil, markera favoriter, skapa förslag och exportera.</p></div>`
     : null;
-  const main = `<main class="main">
+  const main = `<main class="main">${archivedBanner()}
     <div class="head"><h1>Material och inställningar</h1><p class="lead">Nya klipp analyseras och filmförslagen görs om automatiskt.</p></div>
     ${drop || `<div class="drop">
       <div class="ico">${icon("upload", 26)}</div>
@@ -1031,7 +1038,7 @@ function viewProposals() {
   const fxSel = Object.entries(EFFECT_INFO).map(([k, l]) => `<button class="chip" data-effect="${k}" aria-pressed="${!!on[k]}">${l}</button>`).join("");
   const themeSel = [`<button class="chip" data-theme="" aria-pressed="${!state.theme}">AI väljer berättelser</button>`]
     .concat((state.themes || []).map((t) => `<button class="chip" data-theme="${esc(t.id)}" aria-pressed="${state.theme === t.id}">${esc(t.title)}<span class="muted"> · ${t.clips} klipp</span></button>`)).join("");
-  return `<main class="main wide">
+  return `<main class="main wide">${archivedBanner()}
     ${outdatedBanner()}
     <div class="spread">
       <div class="head"><h1>${shown.length ? "Filmförslag" : "Inga förslag ännu"}</h1>
@@ -1198,6 +1205,7 @@ function render() {
   const v = $("#view");
   if (state.view === "setup" && state.setup) { v.innerHTML = viewSetup(); return; }
   if (state.view === "queue") { v.innerHTML = viewQueue(); return; }
+  if (state.view === "storage") { v.innerHTML = viewStorage(); return; }
   if (!P()) {
     v.innerHTML = `<main class="main" style="max-width:600px;margin:56px auto;align-items:center">
       <div class="hero"><img src="/static/logo.png" alt="DeHazeIQ">
@@ -1304,7 +1312,8 @@ document.addEventListener("click", async (ev) => {
       P().proposals = r.proposals;
       state.shown = r.proposals.map((x) => x.id); state.fresh = new Set(); state.cmp = []; state.oldOpen = false;
       $("#modal").hidden = true;
-      toast(`${r.removed} förslag borttagna${r.proposals.length ? `, ${r.proposals.length} favoriter kvar` : ""}. Välj filmtyper eller beskriv filmen för att börja om.`, true);
+      actionToast(`${r.removed} förslag borttagna${r.proposals.length ? `, ${r.proposals.length} favoriter kvar` : ""}.`,
+        [{ label: "Ångra", fn: async () => { const u = await api("POST", `/api/p/${state.pid}/unclear`, {}); P().proposals = u.proposals; state.shown = u.proposals.map((x) => x.id); render(); toast(`${u.restored} förslag tillbaka.`, true); } }], 12000);
     } catch (e) { fail(e); }
     return render();
   }

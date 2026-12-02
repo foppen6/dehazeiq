@@ -54,12 +54,23 @@ const HELP = [
       <li><b>Exportera</b> på förslagskortet eller i redigeraren öppnar en ruta med plattformar, upplösning och språk. Valen sparas till nästa gång.</li>
       <li><b>Exportera favoriter</b> exporterar alla stjärnmärkta förslag på en gång.</li>
       <li>Exporterna körs i bakgrunden – du får ett ljud och en notis när de är klara.</li>
+      <li><b>Bildtext och hashtags:</b> exportrutan visar en färdig text till inlägget för varje plattform – vad som händer, djup och temperatur från dykloggen och lagom många hashtags. Kopiera eller ändra den; den sparas också som textfil bredvid filmen.</li>
+      <li><b>Exportmapp:</b> välj under <i>Lagring</i> (eller "Ändra" i exportrutan) var filmerna ska hamna, t.ex. Skrivbordet eller iCloud Drive. Notisen när exporten är klar har knappen <b>Öppna mappen</b>.</li>
       <li>Texter kan exporteras på flera språk. Musikens upphovsrätt (CC BY) skrivs automatiskt i en textfil bredvid filmen.</li>
     </ul>` },
   { id: "templates", title: "Mallar", icon: "layers", body: `
     <ul>
       <li><b>Spara valen som mall</b> (på importsidan eller "Vad vill du göra?"): filmtyper, format, längd, effekter och – om du vill – automatisk export.</li>
       <li><b>Kör</b> på mallen gör import, analys, förslag och export i ett svep. Mallar går också att välja direkt när ett minneskort sätts i.</li>
+    </ul>` },
+  { id: "storage", title: "Lagring och projekt", icon: "folder", body: `
+    <ul>
+      <li><b>Lagring</b> (i flikraden) visar hur mycket varje projekt tar och fördelningen: proxyfiler, förhandsvisningar, exporter, cache.</li>
+      <li><b>Städa</b> tar bort förhandsvisningar och tillfälliga filer – de görs om automatiskt vid behov. <b>Städa + exporter</b> tar också bort exporter som redan finns i exportmappen.</li>
+      <li><b>Arkivera</b> ett färdigt projekt: proxyfilerna tas bort (när originalen finns kvar), men analysen, förslagen och exporterna behålls. <b>Återställ</b> när du vill redigera igen.</li>
+      <li><b>Projektmenyn</b> (⋯ på fliken eller högerklick): byt namn, arkivera, ta bort.</li>
+      <li><b>Börja om</b> på förslagssidan går att ångra en stund efteråt.</li>
+      <li>Gamla tillfälliga filer städas automatiskt efter 14 dagar (ändra under Lagring).</li>
     </ul>` },
   { id: "music", title: "Musik", icon: "music", body: `
     <ul>
@@ -93,7 +104,7 @@ const SHORTCUTS = [
 ];
 
 function helpTabFor(view) {
-  return { import: "import", setup: "import", analyze: "analyze", proposals: "proposals", edit: "edit", export: "export", music: "music", queue: "queue" }[view] || "start";
+  return { import: "import", setup: "import", analyze: "analyze", proposals: "proposals", edit: "edit", export: "export", music: "music", queue: "queue", storage: "storage" }[view] || "start";
 }
 
 function openHelp(section) {

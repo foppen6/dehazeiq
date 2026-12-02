@@ -78,6 +78,25 @@ def import_media(progress, pid, paths):
     return {"added": len(added), "skipped": skipped, "failed": failed}
 
 
+def restore_proxies(progress, pid):
+    """Gör om proxyfilerna för ett arkiverat projekt (från originalen) så att det går att redigera igen."""
+    proj = Project(pid)
+    todo = [c for c in proj.clips() if not c.get("is360") and not c.get("parent360") and not c.get("photo") and not c.get("is_photo")
+            and not proj.proxy_path(c["id"]).exists()]
+    missing = 0
+    for i, c in enumerate(todo):
+        progress(i / max(1, len(todo)), f"Återställer {i + 1} av {len(todo)}: {c['name']}")
+        if not c.get("path") or not Path(c["path"]).exists():
+            missing += 1
+            continue
+        media.make_proxy(c["path"], proj.proxy_path(c["id"]), c)
+    with project_lock():
+        proj.reload()
+        proj.data.pop("archived", None)
+        proj.save()
+    return {"restored": len(todo) - missing, "missing": missing}
+
+
 def make_360_views(progress, proj, cid):
     """360-klipp → AI-vy (följer motivet) och delad vy (motivet + andra hållet). Returnerar nya klipp-id."""
     clip = proj.data["clips"][cid]
@@ -350,7 +369,7 @@ def export_for(progress, pid, prop_id, platform, resolution="1080p", lang="sv"):
         prop = editor.retarget(proj, prop, platform, keep_id=False)
         prop["edited"] = time.time()  # gallras inte bort
         proj.add_proposals([prop])
-    return render_proposal(progress, pid, prop["id"], resolution, lang)
+    return render_proposal(progress, pid, prop["id"], resolution, lang, platform=platform)
 
 
 def regenerate_one(pid, prop_id):
@@ -364,7 +383,7 @@ def regenerate_one(pid, prop_id):
     return new
 
 
-def render_proposal(progress, pid, prop_id, resolution="preview", lang="sv"):
+def render_proposal(progress, pid, prop_id, resolution="preview", lang="sv", platform=None):
     from . import i18n
     proj = Project(pid)
     prop = proj.proposal(prop_id)
@@ -374,7 +393,9 @@ def render_proposal(progress, pid, prop_id, resolution="preview", lang="sv"):
     if resolution == "preview":
         out = proj.renders / (f"{prop_id}_preview.mp4" if lang == "sv" else f"{prop_id}_preview_{lang}.mp4")
     else:
-        safe = f"{proj.data['name']} - {prop.get('title') or ''} {prop['style_label']} {prop['format'].replace(':', 'x')} {resolution}"
+        from .config import PLATFORMS
+        pf_label = PLATFORMS[platform]["label"] if platform in PLATFORMS else prop["format"].replace(":", "x")
+        safe = f"{proj.data['name']} - {prop.get('title') or prop['style_label']} - {pf_label} {resolution}"
         if lang != "sv":
             safe += f" {lang.upper()}"
         safe = "".join(ch if (ch.isalnum() or ch in "-_") else " " for ch in safe)
@@ -431,6 +452,32 @@ def render_proposal(progress, pid, prop_id, resolution="preview", lang="sv"):
             result["cover"] = jpg.name
         except Exception as e:  # noqa: BLE001
             print("Omslagsbilden kunde inte göras:", e)
+        from . import captions, prefs
+        pr = prefs.load()
+        try:  # bildtext och hashtags till inlägget
+            cap = captions.make(proj, prop, platform or prop.get("platform") or "reels", lang)
+            result["caption"] = cap["full"]
+            if pr.get("caption_file", True):
+                ct = out.with_suffix(".text.txt")
+                credit = (prop.get("music_credit") or "").strip()
+                ct.write_text(cap["full"] + (f"\n\n{credit}" if credit else "") + "\n", "utf-8")
+                result["caption_file"] = ct.name
+        except Exception as e:  # noqa: BLE001
+            print("Bildtexten kunde inte göras:", e)
+        dest = prefs.export_dir(proj.data["name"])
+        if dest:  # kopiera filmen (och text, omslag, undertexter) till exportmappen
+            import shutil
+            copied = []
+            for f in [out] + [out.with_suffix(x) for x in (".srt", ".omslag.jpg", ".text.txt", ".musik.txt")]:
+                if f.exists():
+                    try:
+                        shutil.copy2(f, dest / f.name)
+                        copied.append(f.name)
+                    except OSError as e:
+                        print("Kunde inte kopiera till exportmappen:", e)
+            if copied:
+                result["export_dir"] = str(dest)
+                result["export_path"] = str(dest / out.name)
     proj.update_proposal(prop_id, renders=renders)
     return result
 

@@ -147,8 +147,13 @@ function flushNotify() {
     if ("Notification" in window && Notification.permission === "granted") {
       try { const n = new Notification(`DeHazeIQ: ${title}`, { body, tag: "dehazeiq-job", silent: true }); n.onclick = () => { window.focus(); n.close(); }; } catch (_) { /* */ }
     }
-  } else if (exports.length) {
-    toast(`${title}. Filerna finns under Exportera.`, true);
+  }
+  if (exports.length && typeof actionToast === "function") {  // knappar: öppna mappen, kopiera bildtexten
+    const last = exports[exports.length - 1].result || {};
+    const acts = [];
+    if (!remote() && (last.export_path || last.path)) acts.push({ label: "Öppna mappen", fn: () => revealPath(last.export_path || last.path) });
+    if (last.caption) acts.push({ label: "Kopiera bildtext", keep: true, fn: () => copyText(last.caption) });
+    actionToast(`${title}.${last.export_dir ? " Kopierade till exportmappen." : ""}`, acts, 15000);
   }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = baseTitle; });
