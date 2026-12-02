@@ -111,7 +111,7 @@ jobs:
       - name: Test av arbetsflödet (mallar, redigering, export, lagring, minneskort)
         continue-on-error: true
         timeout-minutes: 20
-        run: python tests/workflow_test.py
+        run: PATH="$PWD/ffmpeg:$PATH" python tests/workflow_test.py
 
       - name: Test av gränssnittet i webbläsare (dator och mobil)
         continue-on-error: true
@@ -119,7 +119,7 @@ jobs:
         run: |
           pip install playwright
           python -m playwright install chromium
-          python tests/ui_test.py
+          PATH="$PWD/ffmpeg:$PATH" python tests/ui_test.py
 
       - name: Skapa DMG
         run: |
