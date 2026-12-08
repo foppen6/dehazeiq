@@ -60,13 +60,55 @@ function captionBox() {
     <div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><small class="muted">Sparas också som textfil bredvid filmen. Redigera fritt innan du kopierar.</small>
       <button class="btn small" data-capcopy>Kopiera</button></div></details>`;
 }
-function exportDirLine() {
-  if (remote()) return "";
-  if (!state.prefs) { loadPrefs().then(() => { if (state.xm) drawExportModal(); }); return ""; }
-  const d = state.prefs.export_dir;
-  return `<div class="row" style="gap:8px;font-size:13px;flex-wrap:wrap"><span class="muted">Sparas i:</span><b class="num" style="word-break:break-all">${d ? esc(d) + (state.prefs.export_subfolder ? " / projektets namn" : "") : "projektmappen"}</b>
-    <button class="btn small" data-act="storage-open" data-storetab="export">Ändra</button></div>`;
+function exportWhere() {
+  if (remote()) return `<div class="xwhere"><span class="muted">Filmerna sparas på datorn. Tryck "Spara på enheten" när de är klara för att få dem hit.</span></div>`;
+  const pr = state.prefs || {};
+  if (!state.prefs) loadPrefs().then(() => { if (state.xm) drawExportModal(); else if (state.view === "export") render(); });
+  const proj = P() || {};
+  const dest = proj.export_to || proj.renders_dir || "";
+  const own = !!pr.export_dir;
+  return `<div class="xwhere ${own && proj.export_to_ok === false ? "bad" : ""}">
+    <div class="row" style="gap:10px;align-items:flex-start;flex-wrap:nowrap">${icon("folder", 20)}
+      <div class="stack" style="gap:2px;min-width:0;flex:1">
+        <b>Filmerna sparas i</b>
+        <span class="num xpath">${esc(dest || "projektmappen")}</span>
+        ${own && proj.export_to_ok === false ? '<small style="color:var(--bad,#ff6b6b)">Mappen finns inte just nu (utkopplad disk?) – filmerna hamnar i projektmappen tills du väljer en annan.</small>' : ""}
+        ${!own ? '<small class="muted">Projektmappen. Välj en egen mapp, t.ex. Skrivbordet eller iCloud Drive.</small>' : ""}
+      </div></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="btn small primary" data-xdir="pick">${own ? "Byt mapp …" : "Välj mapp …"}</button>
+      ${dest ? `<button class="btn small" data-xdir="show">${esc(revealLabel())}</button>` : ""}
+      ${own ? `<button class="btn small" data-xdir="clear" title="Spara i projektmappen igen">Projektmappen</button>
+        <label class="row" style="gap:6px;font-size:13px"><input type="checkbox" data-xdir="sub" ${pr.export_subfolder ? "checked" : ""} style="accent-color:var(--accent)">Undermapp per projekt</label>` : ""}
+    </div></div>`;
 }
+async function pickExportDir(mode) {
+  let dir = "";
+  if (mode === "pick") {
+    try { const r = await api("POST", "/api/choose", { kind: "folder" }); dir = (r.paths || [])[0] || ""; } catch (e) { return fail(e); }
+    if (!dir) return undefined;
+  }
+  try {
+    state.prefs = await api("POST", "/api/prefs", { export_dir: dir });
+    await loadProject(state.pid);
+    toast(dir ? `Filmerna sparas nu i ${dir}` : "Filmerna sparas i projektmappen.", true);
+  } catch (e) { fail(e); }
+  return state.xm ? drawExportModal() : render();
+}
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest && ev.target.closest("[data-xdir]");
+  if (!t || t.type === "checkbox") return;
+  ev.preventDefault(); ev.stopPropagation();
+  const m = t.dataset.xdir;
+  if (m === "pick" || m === "clear") return pickExportDir(m);
+  if (m === "show") { const proj = P() || {}; try { await revealPath(proj.export_to_ok ? proj.export_to : proj.renders_dir); } catch (e) { fail(e); } }
+  return undefined;
+}, true);
+document.addEventListener("change", async (ev) => {
+  if (!ev.target.matches || !ev.target.matches('[data-xdir="sub"]')) return;
+  try { state.prefs = await api("POST", "/api/prefs", { export_subfolder: ev.target.checked }); await loadProject(state.pid); } catch (e) { fail(e); }
+  if (state.xm) drawExportModal(); else render();
+});
 // lägg bildtext och exportmapp i exportrutan
 const _drawExportModal0 = drawExportModal;
 drawExportModal = function () {  // eslint-disable-line no-global-assign
@@ -76,8 +118,10 @@ drawExportModal = function () {  // eslint-disable-line no-global-assign
   const foot = card.querySelector("p.muted");
   const extra = document.createElement("div");
   extra.className = "stack"; extra.style.gap = "10px";
-  extra.innerHTML = captionBox() + exportDirLine();
+  extra.innerHTML = captionBox();
   if (foot) foot.before(extra);
+  const h = card.querySelector("h2");
+  if (h) h.insertAdjacentHTML("afterend", exportWhere());
 };
 document.addEventListener("click", (ev) => {
   const t = ev.target.closest && ev.target.closest("[data-capplat], [data-capcopy]");

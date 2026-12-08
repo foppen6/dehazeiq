@@ -1151,7 +1151,7 @@ function viewEdit() {
   return `<main class="main wide edmain">
     <div class="spread edhead"><div class="head"><h1>${esc(p.title || p.style_label)}</h1>
       <p class="lead">${esc(p.style_label)} · ${p.platform ? `${esc(platformLabel(p.platform))} · ` : ""}${p.format} · ${fmtDur(p.length)}</p></div>
-      <div class="row">${platformSelect(p)}${lengthSelect(p)}${musicSelect(p)}<button class="btn" data-edexport title="Exportera den här filmen">${icon("download", 15)}Exportera</button><button class="btn" data-act="ed-undo" ${(p.undo_n || (p.history || []).length) ? "" : "disabled"}>${svgi(ICO.undo, 16)}Ångra</button>
+      <div class="row">${platformSelect(p)}${lengthSelect(p)}${musicSelect(p)}<button class="btn export" data-edexport title="Exportera den här filmen">${icon("download", 15)}Exportera</button><button class="btn" data-act="ed-undo" ${(p.undo_n || (p.history || []).length) ? "" : "disabled"}>${svgi(ICO.undo, 16)}Ångra</button>
         ${prev ? "" : `<button class="btn" data-preview="${p.id}" ${busyHere ? "disabled" : ""}>${icon("play", 14)}${busyHere ? "Renderar …" : "Förhandsvisa filmen"}</button>`}
         <button class="btn primary" data-export="${p.id}">Exportera</button></div></div>
     <div class="edgrid">

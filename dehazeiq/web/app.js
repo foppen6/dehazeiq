@@ -995,9 +995,9 @@ function propCard(p, idx) {
         <div class="strip-legend"><span>Intro</span><span>Uppbyggnad</span><span>Höjdpunkt</span><span>Avslut</span></div></div>
       ${platformSelect(p)}
       <div class="row pactions">
-        ${prev ? `<button class="btn primary" style="flex:1 1 auto" data-edit="${p.id}">Redigera</button><button class="btn" data-qexport="${p.id}">Exportera</button>`
+        ${prev ? `<button class="btn primary" style="flex:1 1 auto" data-edit="${p.id}">Redigera</button><button class="btn export" data-qexport="${p.id}">${icon("download", 15)}Exportera</button>`
                : `<button class="btn primary" style="flex:1 1 auto" data-preview="${p.id}" ${busyHere ? "disabled" : ""}>Förhandsvisa</button>
-                  <button class="btn" data-edit="${p.id}">Redigera</button><button class="btn" data-qexport="${p.id}">Exportera</button>`}
+                  <button class="btn" data-edit="${p.id}">Redigera</button><button class="btn export" data-qexport="${p.id}">${icon("download", 15)}Exportera</button>`}
         <button class="btn icon" data-regen="${p.id}" aria-label="Generera om detta förslag" title="Generera om">${icon("redo", 17)}</button>
       </div>
       <button class="btn small" data-variants="${p.id}" title="Samma berättelse och i stort sett samma klipp – andra stilar, tempo och färger">${icon("layers", 14)}Fler varianter av den här filmen</button>
@@ -1130,10 +1130,12 @@ function viewExport() {
       <p class="muted" style="margin:0;font-size:13px">Förslaget är gjort i ${esc(p.format)}. Andra plattformar får en anpassad kopia.</p></section>
     ${busy ? `<div class="progress"><div class="spread" style="font-size:13px"><b data-live-text>${esc(j.message || "")}</b><span class="muted num" data-live-pct>${Math.round((j.progress || 0) * 100)} %</span></div><div class="bar"><div data-live-fill style="width:${(j.progress || 0) * 100}%"></div></div></div>` : ""}
   </main>`;
-  const panel = `<aside class="panel" aria-label="Exporterade filer">
+  const panel = `<aside class="panel" aria-label="Exportera">
     <section class="stack"><h2>Exporterade filer</h2><div class="files">${fileRows || '<p class="muted" style="margin:0">Inga exporter ännu för det här förslaget.</p>'}</div></section>
-    <p class="muted" style="margin:0;font-size:12px">Filerna sparas i projektmappen under renders. Kodning: ${esc((state.info && state.info.encoder) || "")}.</p>
-    <button class="btn primary big push" data-act="export-queue" ${state.exportPlats && state.exportPlats.length ? "" : "disabled"}>Lägg ${(state.exportPlats || []).length * (state.exportLangs || ["sv"]).length > 1 ? `${(state.exportPlats || []).length * (state.exportLangs || ["sv"]).length} exporter` : "exporten"} i kön (${state.exportRes === "4k" ? "4K" : state.exportRes})</button>
+    <div class="push stack" style="gap:10px">
+      ${exportWhere()}
+      <button class="btn primary big" data-act="export-queue" ${state.exportPlats && state.exportPlats.length ? "" : "disabled"}>${icon("download", 18)}Exportera ${(state.exportPlats || []).length * (state.exportLangs || ["sv"]).length > 1 ? `${(state.exportPlats || []).length * (state.exportLangs || ["sv"]).length} filmer` : "filmen"} (${state.exportRes === "4k" ? "4K" : state.exportRes})</button>
+      <p class="muted" style="margin:0;font-size:12px">Exporten körs i bakgrunden – du får en notis när filmen är klar. Kodning: ${esc((state.info && state.info.encoder) || "")}.</p></div>
   </aside>`;
   return main + panel;
 }

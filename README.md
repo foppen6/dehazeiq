@@ -119,7 +119,8 @@ för sidan du står på.
 - **Bildtext och hashtags:** exportrutan visar en färdig inläggstext per plattform (vad som händer,
   djup/temperatur från dykloggen, hashtags på svenska och engelska) – kopiera eller ändra. Den sparas
   också som `.text.txt` bredvid filmen.
-- **Exportmapp:** välj under **Lagring** var exporterna ska kopieras (en undermapp per projekt).
+- **Exportmapp:** överst i exportrutan och på sidan Exportera står *Filmerna sparas i* – tryck
+  **Välj mapp …** för att välja en egen. Filmerna sparas direkt i den (valfritt en undermapp per projekt).
   Filnamnen innehåller projekt, förslag, plattform och upplösning. Notisen har **Öppna mappen**.
 - **Lagring:** se hur mycket varje projekt tar, **Städa** (förhandsvisningar och tillfälligt),
   **Städa + exporter** (det som redan finns i exportmappen) eller **Arkivera** (även proxyfilerna;

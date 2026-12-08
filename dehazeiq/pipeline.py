@@ -464,18 +464,24 @@ def render_proposal(progress, pid, prop_id, resolution="preview", lang="sv", pla
                 result["caption_file"] = ct.name
         except Exception as e:  # noqa: BLE001
             print("Bildtexten kunde inte göras:", e)
-        dest = prefs.export_dir(proj.data["name"])
+        result["path"] = str(out)
+        try:
+            dest = prefs.export_dir(proj.data["name"])
+        except OSError as e:
+            dest = None
+            result["export_error"] = str(e)
         if dest:  # kopiera filmen (och text, omslag, undertexter) till exportmappen
             import shutil
-            copied = []
             for f in [out] + [out.with_suffix(x) for x in (".srt", ".omslag.jpg", ".text.txt", ".musik.txt")]:
-                if f.exists():
-                    try:
-                        shutil.copy2(f, dest / f.name)
-                        copied.append(f.name)
-                    except OSError as e:
-                        print("Kunde inte kopiera till exportmappen:", e)
-            if copied:
+                if not f.exists():
+                    continue
+                try:
+                    shutil.copy2(f, dest / f.name)
+                except OSError as e:
+                    print("Kunde inte kopiera till exportmappen:", e)
+                    if f == out:
+                        result["export_error"] = f"Kunde inte kopiera till {dest}: {e}"
+            if (dest / out.name).exists():
                 result["export_dir"] = str(dest)
                 result["export_path"] = str(dest / out.name)
     proj.update_proposal(prop_id, renders=renders)

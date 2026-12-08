@@ -712,3 +712,11 @@ kbd { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 
 .grid.picking .ccard.picked .img img { filter: none; }
 .pickbar { position: sticky; bottom: 12px; }
 .pickbar .btn.primary { min-height: 40px; }
+
+/* tydligare export */
+.btn.export { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.btn.export:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.xwhere { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel-2, var(--raised)); }
+.xwhere.bad { border-color: var(--bad, #ff6b6b); }
+.xwhere .xpath { font-size: 13px; word-break: break-all; color: var(--text); }
+.xwhere svg { flex: none; color: var(--accent); margin-top: 2px; }

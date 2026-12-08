@@ -52,11 +52,11 @@ const HELP = [
     </ul>` },
   { id: "export", title: "Exportera", icon: "download", body: `
     <ul>
-      <li><b>Exportera</b> på förslagskortet eller i redigeraren öppnar en ruta med plattformar, upplösning och språk. Valen sparas till nästa gång.</li>
+      <li>Knappen <b>Exportera</b> (med pil nedåt) finns på varje förslagskort, i redigeraren och som steg 5 överst. Den öppnar en ruta med mapp, plattformar, upplösning och språk. Valen sparas till nästa gång.</li>
       <li><b>Exportera favoriter</b> exporterar alla stjärnmärkta förslag på en gång.</li>
       <li>Exporterna körs i bakgrunden – du får ett ljud och en notis när de är klara.</li>
       <li><b>Bildtext och hashtags:</b> exportrutan visar en färdig text till inlägget för varje plattform – vad som händer, djup och temperatur från dykloggen och lagom många hashtags. Kopiera eller ändra den; den sparas också som textfil bredvid filmen.</li>
-      <li><b>Exportmapp:</b> välj under <i>Lagring</i> (eller "Ändra" i exportrutan) var filmerna ska hamna, t.ex. Skrivbordet eller iCloud Drive. Notisen när exporten är klar har knappen <b>Öppna mappen</b>.</li>
+      <li><b>Var hamnar filmen?</b> Överst i exportrutan (och på sidan Exportera) står <i>Filmerna sparas i</i> med mappen. Tryck <b>Välj mapp …</b> för att välja en egen, t.ex. Skrivbordet eller iCloud Drive – filmerna sparas direkt i den (bocka i <i>Undermapp per projekt</i> om du vill ha en mapp per projekt). Notisen när exporten är klar visar var filen ligger och har knappen <b>Öppna mappen</b>.</li>
       <li>Texter kan exporteras på flera språk. Musikens upphovsrätt (CC BY) skrivs automatiskt i en textfil bredvid filmen.</li>
     </ul>` },
   { id: "templates", title: "Mallar", icon: "layers", body: `

@@ -74,6 +74,8 @@ def _lean(o, depth=0):
 
 def _project_view(p: Project) -> dict:
     d = dict(p.data)
+    d["renders_dir"] = str(p.renders)
+    d["export_to"], d["export_to_ok"] = prefs.export_target(p.data.get("name", p.id))
     cl = []
     for c in p.clips():  # originalfil som saknas (minneskort urtaget, disk bortkopplad)
         if c.get("path") and not c.get("parent360") and not c.get("photo") and not Path(c["path"]).exists():

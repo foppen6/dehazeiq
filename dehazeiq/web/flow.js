@@ -53,7 +53,7 @@ function drawExportModal() {
     <div class="row" style="justify-content:flex-end;flex-wrap:wrap">
       ${props.length === 1 ? `<button class="btn" data-xmmore="${props[0].id}">Fler exportval</button>` : ""}
       <button class="btn" data-act="modal-close">Avbryt</button>
-      <button class="btn primary" data-xmgo ${n ? "" : "disabled"}>${n > 1 ? `Lägg ${n} exporter i kön` : "Lägg i kön"}</button></div></div>`;
+      <button class="btn primary" data-xmgo ${n ? "" : "disabled"}>${icon("download", 16)}${n > 1 ? `Exportera ${n} filmer` : "Exportera"}</button></div></div>`;
   m.hidden = false;
 }
 async function exportModalGo() {
@@ -67,7 +67,8 @@ async function exportModalGo() {
     $("#modal").hidden = true;
     state.xm = null;
     askNotify();
-    toast(`${r.queued} export${r.queued === 1 ? "" : "er"} i kön. Du får en notis när de är klara.`, true);
+    const where = (P() && (P().export_to_ok ? P().export_to : P().renders_dir)) || "";
+    toast(`${r.queued === 1 ? "Exporten" : `${r.queued} exporter`} startade – sparas i ${where}. Du får en notis när ${r.queued === 1 ? "den" : "de"} är klar${r.queued === 1 ? "" : "a"}.`, true);
     loadQueue();
   } catch (e) { fail(e); }
 }
@@ -125,6 +126,10 @@ function watchFinished(q) {
   if (seenActive) {
     const finished = (q.done || []).filter((t) => seenActive.has(t.id) && !active.has(t.id) && t.kind !== "render:preview" && !String(t.kind).startsWith("render:preview"));
     finished.forEach((t) => notifyBatch.push(t));
+    // en export i det öppna projektet blev klar: hämta projektet så att filen syns under Exporterade filer
+    if (finished.some((t) => t.pid === state.pid && String(t.kind).startsWith("render:") && t.kind !== "render:preview" && !String(t.kind).startsWith("render:preview"))) {
+      loadProject(state.pid).then(() => { if (["export", "proposals"].includes(state.view)) render(); }).catch(() => {});
+    }
     if (finished.length && !notifyTimer) notifyTimer = setTimeout(flushNotify, 1500);  // samla ihop flera exporter
   }
   seenActive = active;
@@ -148,12 +153,16 @@ function flushNotify() {
       try { const n = new Notification(`DeHazeIQ: ${title}`, { body, tag: "dehazeiq-job", silent: true }); n.onclick = () => { window.focus(); n.close(); }; } catch (_) { /* */ }
     }
   }
-  if (exports.length && typeof actionToast === "function") {  // knappar: öppna mappen, kopiera bildtexten
+  if (exports.length && typeof actionToast === "function") {  // var filmen hamnade + knappar
     const last = exports[exports.length - 1].result || {};
     const acts = [];
-    if (!remote() && (last.export_path || last.path)) acts.push({ label: "Öppna mappen", fn: () => revealPath(last.export_path || last.path) });
+    const file = last.export_path || last.path || "";
+    if (!remote() && file) acts.push({ label: "Öppna mappen", fn: () => revealPath(file) });
     if (last.caption) acts.push({ label: "Kopiera bildtext", keep: true, fn: () => copyText(last.caption) });
-    actionToast(`${title}.${last.export_dir ? " Kopierade till exportmappen." : ""}`, acts, 15000);
+    if (last.export_error) acts.push({ label: "Välj mapp", fn: () => pickExportDir("pick") });
+    const dir = last.export_dir || (file ? file.replace(/[\\/][^\\/]*$/, "") : "");
+    actionToast(last.export_error ? `${title}, men den kunde inte sparas i exportmappen: ${last.export_error}. Den ligger i projektmappen.`
+      : `${title} – sparad i ${dir}`, acts, 20000);
   }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) document.title = baseTitle; });

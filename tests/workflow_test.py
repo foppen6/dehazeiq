@@ -121,12 +121,20 @@ def main():
     from dehazeiq import prefs
     out = WORK / "export"
     out.mkdir()
-    prefs.update(export_dir=str(out))
+    prefs.update(export_dir=str(out), export_subfolder=False)
     r = pipeline.export_for(prog, p.id, props[0]["id"], "reels", "720p", "sv")
     dest = Path(r["export_dir"])
-    check("kopierad till exportmappen", (dest / r["file"]).exists())
+    check("kopierad direkt till vald mapp", dest == out and (out / r["file"]).exists(), dest)
+    check("export_path pekar på kopian", r["export_path"] == str(out / r["file"]))
     check("plattform i filnamnet", "Instagram Reels" in r["file"])
     check("bildtextfil", (dest / r["file"]).with_suffix(".text.txt").exists())
+    gone = WORK / "utkopplad"
+    gone.mkdir()
+    prefs.update(export_dir=str(gone), export_subfolder=True)
+    gone.rmdir()
+    r2 = pipeline.export_for(prog, p.id, props[0]["id"], "tiktok", "720p", "sv")
+    check("utkopplad exportmapp säger till", "export_error" in r2 and Path(r2["path"]).exists())
+    prefs.update(export_dir=str(out), export_subfolder=False)
     try:
         prefs.update(export_dir=str(WORK / "finns-inte"))
         check("ogiltig exportmapp avvisas", False)
