@@ -105,8 +105,9 @@ för sidan du står på.
   favoriter** exporterar alla stjärnmärkta förslag på en gång.
 - **Notis när det är klart:** ett ljud och en systemnotis när analys, förslag eller exporter är
   klara, så att du kan göra annat under tiden.
-- **Gör film av valda klipp:** markera klippen du vill ha i Analys (rutan i hörnet, Skift-klick
-  för flera) och tryck **Gör film av de N klippen**. Välj längd, format, stil (eller låt AI välja)
+- **Välj klipp själv:** knappen **Välj klipp själv** (import-, analys- och förslagssidan) startar ett
+  läge där du klickar på klippen som ska med (▶ för att titta först, "Välj AI:ns bästa" som start)
+  och trycker **Klipp ihop**. Det går också att markera klippen i Analys och trycka **Gör film av de N klippen**. Välj längd, format, stil (eller låt AI välja)
   och en film eller tre förslag – AI:n väljer bästa delarna, ordningen, klipp i takt, musik och
   texter. Bara dina klipp används, även sådana AI:n valt bort, och alla kommer med.
 - **Förhandsgranska klippen:** dra musen över en bild i Analys för att spola genom klippet,

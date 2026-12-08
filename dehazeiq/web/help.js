@@ -4,6 +4,7 @@
 const HELP = [
   { id: "start", title: "Kom igång", icon: "spark", body: `
     <p>DeHazeIQ gör färdiga filmer av dina dyk- och resklipp. Allt körs på din dator – inget laddas upp.</p>
+    <p>Två sätt: låt AI:n välja allt (<b>Gör filmer automatiskt</b>), eller <b>välj klippen själv</b> och låt AI:n redigera och klippa ihop dem.</p>
     <ol class="hsteps">
       <li><b>Importera</b> – dra in en mapp eller filer, eller sätt i minneskortet. Välj vad filmen ska användas till (Reels, YouTube …).</li>
       <li><b>Analys</b> – AI:n tittar på varje klipp: skärpa, ljus, stabilitet, vilka djur och vad som händer. Svaga klipp väljs bort automatiskt.</li>
@@ -25,7 +26,7 @@ const HELP = [
       <li><b>Spola</b> genom ett klipp genom att dra musen över bilden. <b>Klicka</b> för att spela det – du ser bästa sekvensen, vad AI:n ser och varför ett klipp valts bort.</li>
       <li><b>Måste med</b> (F) – AI:n bygger filmen runt klippet. <b>Välj bort</b> (X) – används aldrig. <b>Låt AI avgöra</b> (A).</li>
       <li><b>Markera flera</b> med rutan i hörnet (Skift-klick för flera i rad) och ändra alla på en gång.</li>
-      <li><b>Gör film av markerade klipp:</b> markera klippen och tryck <i>Gör film av klippen</i> – välj längd, format och stil, så klipper AI:n ihop dem.</li>
+      <li><b>Välj klipp själv:</b> tryck <i>Välj klipp själv</i> (på import-, analys- eller förslagssidan), klicka på klippen du vill ha med och tryck <b>Klipp ihop</b>. Välj längd, format, stil (eller låt AI välja) och en film eller tre förslag – AI:n väljer bästa delarna, ordningen, klipper i takt och lägger på färg, musik och texter. Bara dina klipp används.</li>
       <li><b>Sök</b> i materialet med egna ord: "bläckfisk", "dykare med lampa", "solnedgång".</li>
       <li><b>Kompakt</b> visar fler klipp per skärm.</li>
     </ul>` },

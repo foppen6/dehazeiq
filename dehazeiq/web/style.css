@@ -701,3 +701,14 @@ kbd { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 
 .archbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); font-size: 14px; }
 .archbar .grow { min-width: 200px; }
 .xmodal { max-height: calc(100vh - 32px); overflow: auto; }
+
+/* välj klipp själv */
+.pickbanner { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 16px; margin: 0 0 14px;
+  border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); grid-column: 1 / -1; }
+.grid.picking .ccsel { opacity: 1; }
+.grid.picking [data-cprev] { cursor: copy; }
+.grid.picking .cplay { opacity: .9; pointer-events: auto; cursor: pointer; z-index: 2; }
+.grid.picking .ccard:not(.picked) .img img { filter: saturate(.75) brightness(.85); }
+.grid.picking .ccard.picked .img img { filter: none; }
+.pickbar { position: sticky; bottom: 12px; }
+.pickbar .btn.primary { min-height: 40px; }

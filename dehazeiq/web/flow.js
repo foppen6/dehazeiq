@@ -327,6 +327,14 @@ function analysisTools(list) {
 }
 function analysisBulkBar() {
   const n = (state.anSel || []).length;
+  if (state.pick) {  // välj-klipp-läget: alltid synlig, stor knapp
+    const secs = clips().filter((c) => state.anSel.includes(c.id)).reduce((a, c) => a + (c.duration || 0), 0);
+    return `<div class="bulkbar pickbar" role="toolbar" aria-label="Valda klipp">
+      <b>${n ? `${n} klipp valda <span class="muted" style="font-weight:400">· ${fmtDur(secs)} material</span>` : "Inga klipp valda än"}</b>
+      ${n ? '<button class="btn small" data-annone>Avmarkera</button>' : ""}<span class="grow"></span>
+      <button class="btn small" data-pickoff>Avbryt</button>
+      <button class="btn primary" data-fromclips ${n ? "" : "disabled"}>${icon("spark", 15)}Klipp ihop ${n ? (n === 1 ? "klippet" : `de ${n} klippen`) : ""}</button></div>`;
+  }
   if (!n) return "";
   return `<div class="bulkbar" role="toolbar" aria-label="Markerade klipp"><b>${n} markerade</b>
     <button class="btn small" data-anbulk="favorite">${icon("star", 14)}Måste med</button>
@@ -416,7 +424,7 @@ document.addEventListener("keydown", (ev) => {
   const k = ev.key.toLowerCase();
   if ((ev.metaKey || ev.ctrlKey) && k === "a") { ev.preventDefault(); state.anSel = [...(state.anList || [])]; return render(); }
   if (ev.metaKey || ev.ctrlKey) return undefined;
-  if (k === "escape" && state.anSel.length) { state.anSel = []; return render(); }
+  if (k === "escape" && state.anSel.length && !ev.defaultPrevented && !state.pick && $("#modal").hidden) { state.anSel = []; return render(); }
   const cur = anFocused();
   const target = state.anSel.length ? state.anSel : (cur ? [cur] : []);
   if (k === "f" && target.length) { ev.preventDefault(); return bulk("favorite", target); }
@@ -603,7 +611,7 @@ document.addEventListener("click", async (ev) => {
     try {
       await api("POST", `/api/p/${state.pid}/fromclips`, { clip_ids: state.anSel, length: fc.length ? Number(fc.length) : null, style: fc.style, format: fc.format, count: fc.count || 3 });
       $("#modal").hidden = true;
-      state.anSel = [];
+      state.anSel = []; state.pick = false;
       state.planTab = "fromclips";
       state.expectJob = true;
       state.view = "proposals";
@@ -752,7 +760,7 @@ document.addEventListener("keydown", (ev) => {
   else if (k === " " || ev.code === "Space") {
     ev.preventDefault(); ev.stopPropagation();
     const v = document.getElementById("cpvVid"); if (v) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
-  } else if (k === "escape") { document.querySelectorAll("#modal video").forEach((v) => v.pause()); $("#modal").hidden = true; }
+  } else if (k === "escape") { ev.preventDefault(); document.querySelectorAll("#modal video").forEach((v) => v.pause()); $("#modal").hidden = true; }
 }, true);
 // Enter på ett fokuserat kort öppnar förhandsvisningen
 document.addEventListener("keydown", (ev) => {
@@ -760,3 +768,47 @@ document.addEventListener("keydown", (ev) => {
   const card = ev.target.closest && ev.target.closest(".ccard[data-cid]");
   if (card && ev.target === card) { ev.preventDefault(); openClipPreview(card.dataset.cid); }
 });
+
+/* ================= välj klipp själv: du väljer, AI:n redigerar och klipper ihop ================= */
+function pickBanner() {
+  if (!state.pick) return "";
+  return `<div class="pickbanner" role="status">
+    <div class="stack" style="gap:4px;min-width:0"><b style="font-size:16px">Välj klippen som ska med</b>
+      <span class="muted" style="font-size:14px">Klicka på bilderna för att välja (Skift-klick väljer flera i rad). Tryck på ▶ mitt i bilden för att titta först.
+      AI:n väljer sedan bästa delarna, ordningen, klipper i takt med musiken och lägger på färg och texter – bara dina klipp används.</span></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">
+      <button class="btn small" data-pickai title="Välj de klipp AI:n tycker är bäst">Välj AI:ns bästa</button>
+      <button class="btn small" data-pickfav title="Välj klippen märkta Måste med">Välj Måste med</button>
+      <button class="btn small" data-pickoff>Avbryt</button></div></div>`;
+}
+function startPick() {
+  state.pick = true; state.anSel = []; state.filter = "all"; state.anSearch = null;
+  state.view = "analyze";
+  render();
+  window.scrollTo({ top: 0 });
+}
+document.addEventListener("click", (ev) => {
+  const t = ev.target.closest && ev.target.closest("[data-pickmode], [data-pickoff], [data-pickai], [data-pickfav], [data-cpplay]");
+  if (t) {
+    ev.preventDefault(); ev.stopPropagation();
+    const d = t.dataset;
+    if (d.pickmode !== undefined) return startPick();
+    if (d.pickoff !== undefined) { state.pick = false; state.anSel = []; return render(); }
+    if (d.pickai !== undefined) { state.anSel = clips().filter((c) => c.analysis && !c.auto_excluded && !c.excluded && !c.is360).map((c) => c.id); return render(); }
+    if (d.pickfav !== undefined) { state.anSel = clips().filter((c) => c.favorite).map((c) => c.id); if (!state.anSel.length) toast("Inga klipp är märkta Måste med än."); return render(); }
+    if (d.cpplay) return openClipPreview(d.cpplay);
+  }
+  // i välj-läget: klick på bilden väljer klippet i stället för att spela det
+  if (!state.pick || state.view !== "analyze") return undefined;
+  const img = ev.target.closest && ev.target.closest("[data-cprev]");
+  if (!img || ev.target.closest(".ccsel")) return undefined;
+  ev.preventDefault(); ev.stopPropagation();
+  const id = img.dataset.cprev, list = state.anList || [];
+  const sel = new Set(state.anSel);
+  if (ev.shiftKey && state.anLast && list.includes(state.anLast)) {
+    const a = list.indexOf(state.anLast), b = list.indexOf(id);
+    list.slice(Math.min(a, b), Math.max(a, b) + 1).forEach((x) => sel.add(x));
+  } else if (sel.has(id)) sel.delete(id); else sel.add(id);
+  state.anSel = [...sel]; state.anLast = id;
+  return render();
+}, true);

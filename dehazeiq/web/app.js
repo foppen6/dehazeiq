@@ -627,7 +627,8 @@ function viewImport() {
   let primary;
   if (busy) primary = `<button class="btn primary big push" disabled>Arbetar …</button>`;
   else if (unAnalyzed) primary = `<button class="btn primary big push" data-act="auto">Gör filmer automatiskt</button>`;
-  else if (analyzed().length) primary = `<button class="btn primary big push" data-act="generate" ${generating ? "disabled" : ""}>${generating ? "Skapar …" : "Skapa nya filmförslag"}</button>`;
+  else if (analyzed().length) primary = `<div class="stack push" style="gap:8px"><button class="btn primary big" data-act="generate" ${generating ? "disabled" : ""}>${generating ? "Skapar …" : "Skapa nya filmförslag"}</button>
+    <button class="btn big" data-pickmode title="Du väljer klippen – AI:n redigerar och klipper ihop dem">${svgi(ICO.check, 16)}Välj klipp själv</button></div>`;
   else primary = `<button class="btn primary big push" disabled>Importera klipp först</button>`;
 
   const panel = `<aside class="panel" aria-label="Filminställningar">
@@ -786,7 +787,7 @@ function viewAnalyze() {
     const picked = (state.anSel || []).includes(c.id);
     return `<article class="ccard ${inUse ? "" : "off"} ${picked ? "picked" : ""}" data-cid="${c.id}" tabindex="0">
       <div class="img" data-cprev="${c.id}" title="Klicka för att spela klippet – dra musen över bilden för att spola"><img loading="lazy" alt="" src="${frameUrl(c.id, mid, 480)}" data-mid="${mid.toFixed(2)}">
-        <span class="cplay" aria-hidden="true">${icon("play", 18)}</span>
+        <span class="cplay" ${state.pick ? `data-cpplay="${c.id}" role="button" aria-label="Spela klippet" title="Spela klippet"` : 'aria-hidden="true"'}>${icon("play", 18)}</span>
         <button class="ccsel" data-csel="${c.id}" aria-pressed="${picked}" aria-label="Markera klippet" title="Markera (Skift-klick markerar flera i rad)">${picked ? svgi(ICO.check, 14) : ""}</button>
         <span class="badge" style="left:10px;top:10px">${esc(c.source)}</span>
         <span class="score num ${score >= 70 ? "hi" : "lo"}">${score}</span>
@@ -816,7 +817,7 @@ function viewAnalyze() {
       <p class="lead">Bara skarpa, stabila och välexponerade klipp används. Svaga klipp väljs bort automatiskt – du behöver inte gå igenom dem.</p></div>${prog}</div>
     ${searchBar(sr)}
     ${sr ? searchResults(sr) : `<div class="spread" style="gap:10px;flex-wrap:wrap"><div class="chips" role="group" aria-label="Filtrera">${chips}</div>${analysisTools(list)}</div>
-    <div class="grid ${state.anCompact ? "compact" : ""}">${cards || '<div class="empty">Inga klipp i det här urvalet ännu.</div>'}</div>${analysisBulkBar()}`}
+    <div class="grid ${state.anCompact ? "compact" : ""} ${state.pick ? "picking" : ""}">${cards || '<div class="empty">Inga klipp i det här urvalet ännu.</div>'}</div>${analysisBulkBar()}`}
     ${deepCard()}
     ${diveCard()}
   </main>`;
@@ -834,9 +835,10 @@ function viewAnalyze() {
       <button class="btn small" data-act="diagnostics" title="Sparar en liten rapport med analysvärden och en bild per klipp (inga filmer)">Exportera analysrapport</button>
       <button class="btn" data-act="reanalyze" ${running() ? "disabled" : ""}>Analysera om allt</button>
       <button class="btn primary big" data-act="generate" ${running() || !done.length || generating ? "disabled" : ""}>${generating ? "Skapar …" : "Skapa 3 filmförslag"}</button>
+      <button class="btn big" data-pickmode ${!done.length ? "disabled" : ""} title="Du väljer klippen – AI:n redigerar och klipper ihop dem">${svgi(ICO.check, 16)}Välj klipp själv</button>
     </div>
   </aside>`;
-  return main + panel;
+  return pickBanner() + main + panel;
 }
 
 function varietyToggle(key = "variety") {
@@ -1048,6 +1050,7 @@ function viewProposals() {
         ${props.length && !remote() ? `<button class="btn" data-act="clear-ask" title="Ta bort alla förslag och börja om">${icon("trash", 15)}Börja om</button>` : ""}
         <button class="btn" data-propcompact aria-pressed="${!!state.propCompact}" title="Visa förslagen som en kompakt lista">${state.propCompact ? "Stora kort" : "Kompakt lista"}</button>
         ${(P().proposals || []).some((x) => x.favorite) ? `<button class="btn" data-favexport title="Exportera alla förslag du stjärnmärkt">${icon("star", 15)}Exportera favoriter (${(P().proposals || []).filter((x) => x.favorite).length})</button>` : ""}
+        <button class="btn" data-pickmode title="Du väljer klippen – AI:n redigerar och klipper ihop dem">${svgi(ICO.check, 16)}Välj klipp själv</button>
         <button class="btn" data-act="generate" ${generating || running() ? "disabled" : ""}>${icon("redo", 16)}${generating ? "Skapar …" : "Generera nya förslag"}</button>
       </div>
     </div>
