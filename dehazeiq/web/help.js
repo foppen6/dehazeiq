@@ -54,6 +54,7 @@ const HELP = [
     <ul>
       <li>Knappen <b>Exportera</b> (med pil nedåt) finns på varje förslagskort, i redigeraren och som steg 5 överst. Den öppnar en ruta med mapp, plattformar, upplösning och språk. Valen sparas till nästa gång.</li>
       <li><b>Exportera favoriter</b> exporterar alla stjärnmärkta förslag på en gång.</li>
+      <li><b>Ta bort exporterade filmer:</b> på sidan Exportera, under <i>Exporterade filer</i>, har varje film en papperskorg. Omslag, undertexter och bildtext tas bort samtidigt – välj om kopian i exportmappen också ska bort. Bocka i <i>Alla förslag</i> för att se projektets alla exporter.</li>
       <li>Exporterna körs i bakgrunden – du får ett ljud och en notis när de är klara.</li>
       <li><b>Bildtext och hashtags:</b> exportrutan visar en färdig text till inlägget för varje plattform – vad som händer, djup och temperatur från dykloggen och lagom många hashtags. Kopiera eller ändra den; den sparas också som textfil bredvid filmen.</li>
       <li><b>Var hamnar filmen?</b> Överst i exportrutan (och på sidan Exportera) står <i>Filmerna sparas i</i> med mappen. Tryck <b>Välj mapp …</b> för att välja en egen, t.ex. Skrivbordet eller iCloud Drive – filmerna sparas direkt i den (bocka i <i>Undermapp per projekt</i> om du vill ha en mapp per projekt). Notisen när exporten är klar visar var filen ligger och har knappen <b>Öppna mappen</b>.</li>

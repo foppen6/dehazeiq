@@ -328,3 +328,41 @@ document.addEventListener("input", (ev) => {
     row.hidden = !!q && !n.toLowerCase().includes(q);
   });
 });
+
+/* ================= ta bort exporterade filmer ================= */
+function askDeleteExport(name, propId) {
+  const pr = state.prefs || {};
+  const isVideo = /\.mp4$/i.test(name);
+  const hasCopy = !!pr.export_dir && P() && P().export_to_ok;
+  const m = $("#modal");
+  m.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="delxTitle">
+    <h2 id="delxTitle" style="font-size:18px">Ta bort ${isVideo ? "filmen" : "filen"}?</h2>
+    <p style="margin:0;word-break:break-all"><b>${esc(name)}</b></p>
+    <p class="muted" style="margin:0;font-size:14px">${isVideo ? "Omslaget, undertexterna, bildtexten och tidslinjen som hör till tas också bort." : ""} Förslaget finns kvar – du kan exportera igen när du vill.</p>
+    ${hasCopy ? `<label class="row" style="gap:10px"><input type="checkbox" id="delxCopy" style="width:18px;height:18px;accent-color:var(--accent)">Ta också bort kopian i exportmappen (${esc(P().export_to)})</label>` : ""}
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="modal-close">Avbryt</button>
+      <button class="btn danger" data-delxgo="${esc(name)}" data-delxprop="${esc(propId)}">${icon("trash", 15)}Ta bort</button></div></div>`;
+  m.hidden = false;
+}
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest && ev.target.closest("[data-delexp], [data-delxgo]");
+  if (!t) return;
+  ev.preventDefault(); ev.stopPropagation();
+  if (t.dataset.delexp) {
+    if (!state.prefs) await loadPrefs();
+    return askDeleteExport(t.dataset.delexp, t.dataset.delprop);
+  }
+  const copy = !!($("#delxCopy") && $("#delxCopy").checked);
+  try {
+    t.disabled = true;
+    const r = await api("POST", `/api/p/${state.pid}/proposal/${t.dataset.delxprop}/delexport`, { file: t.dataset.delxgo, copy });
+    $("#modal").hidden = true;
+    await loadProject(state.pid);
+    toast(`Borttaget: ${r.removed.length} fil${r.removed.length === 1 ? "" : "er"}${copy ? " (även i exportmappen)" : ""}.`, true);
+    render();
+  } catch (e) { t.disabled = false; fail(e); }
+  return undefined;
+}, true);
+document.addEventListener("change", (ev) => {
+  if (ev.target.matches && ev.target.matches("[data-expall]")) { state.expAll = ev.target.checked; render(); }
+});

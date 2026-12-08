@@ -121,6 +121,8 @@ för sidan du står på.
   också som `.text.txt` bredvid filmen.
 - **Exportmapp:** överst i exportrutan och på sidan Exportera står *Filmerna sparas i* – tryck
   **Välj mapp …** för att välja en egen. Filmerna sparas direkt i den (valfritt en undermapp per projekt).
+  Under *Exporterade filer* tar papperskorgen bort en film med omslag, undertexter och bildtext (valfritt
+  även kopian i exportmappen); *Alla förslag* visar projektets alla exporter.
   Filnamnen innehåller projekt, förslag, plattform och upplösning. Notisen har **Öppna mappen**.
 - **Lagring:** se hur mycket varje projekt tar, **Städa** (förhandsvisningar och tillfälligt),
   **Städa + exporter** (det som redan finns i exportmappen) eller **Arkivera** (även proxyfilerna;

@@ -1115,13 +1115,17 @@ function viewExport() {
   const resBtns = [["720p", "720p"], ["1080p", "1080p"], ["4k", "4K"]].map(([k, l]) => `<button data-res="${k}" aria-pressed="${state.exportRes === k}">${l}</button>`).join("");
   const busy = running("render");
   const j = job();
-  const r = p.renders || {};
-  const files = Object.entries(r).filter(([k]) => k !== "preview");
-  const fileRows = files.map(([k, name]) => k === "otio"
-    ? `<div class="file"><span class="grow"><b>${esc(name)}</b><small class="muted">Tidslinje för DaVinci Resolve: Arkiv › Importera › Tidslinje</small></span>${remote() ? "" : `<button class="btn small" data-reveal="${esc(name)}">${revealLabel()}</button>`}</div>`
-    : `<div class="file"><span class="grow"><b>${esc(name)}</b><small class="muted">${esc(k.toUpperCase())} · ${esc(p.format)}</small></span>${remote()
+  const allExp = !!state.expAll;
+  const files = [];
+  (allExp ? props : [p]).forEach((x) => Object.entries(x.renders || {})
+    .filter(([k, v]) => k !== "preview" && k !== "v" && typeof v === "string" && !/_preview/.test(v))
+    .forEach(([k, name]) => files.push([k, name, x])));
+  const delBtn = (name, x) => remote() ? "" : `<button class="btn small icon" data-delexp="${esc(name)}" data-delprop="${esc(x.id)}" aria-label="Ta bort ${esc(name)}" title="Ta bort filmen">${icon("trash", 14)}</button>`;
+  const fileRows = files.map(([k, name, x]) => k === "otio"
+    ? `<div class="file"><span class="grow"><b>${esc(name)}</b><small class="muted">Tidslinje för DaVinci Resolve: Arkiv › Importera › Tidslinje</small></span>${remote() ? "" : `<button class="btn small" data-reveal="${esc(name)}" data-revprop="${esc(x.id)}">${revealLabel()}</button>`}${delBtn(name, x)}</div>`
+    : `<div class="file"><span class="grow"><b>${esc(name)}</b><small class="muted">${esc(k.toUpperCase())} · ${esc(x.format)}${allExp ? ` · ${esc(x.title || x.style_label)}` : ""}</small></span>${remote()
         ? `<a class="btn small" href="${mediaUrl("renders", name)}" download="${esc(name)}">Spara på enheten</a>`
-        : `<a class="btn small" target="_blank" rel="noopener" href="${mediaUrl("renders", name)}">Öppna</a><button class="btn small" data-reveal="${esc(name)}">${revealLabel()}</button>`}</div>`).join("");
+        : `<a class="btn small" target="_blank" rel="noopener" href="${mediaUrl("renders", name)}">Öppna</a><button class="btn small" data-reveal="${esc(name)}" data-revprop="${esc(x.id)}">${revealLabel()}</button>${delBtn(name, x)}`}</div>`).join("");
   const main = `<main class="main">
     <div class="head"><h1>Exportera filmen</h1><p class="lead">Renderas från originalfilerna i full kvalitet. En tidslinje (.otio) skapas samtidigt för finredigering.</p></div>
     <section class="stack"><h2>Förslag</h2><div class="stack" style="gap:8px">${choices}</div></section>
@@ -1131,7 +1135,9 @@ function viewExport() {
     ${busy ? `<div class="progress"><div class="spread" style="font-size:13px"><b data-live-text>${esc(j.message || "")}</b><span class="muted num" data-live-pct>${Math.round((j.progress || 0) * 100)} %</span></div><div class="bar"><div data-live-fill style="width:${(j.progress || 0) * 100}%"></div></div></div>` : ""}
   </main>`;
   const panel = `<aside class="panel" aria-label="Exportera">
-    <section class="stack"><h2>Exporterade filer</h2><div class="files">${fileRows || '<p class="muted" style="margin:0">Inga exporter ännu för det här förslaget.</p>'}</div></section>
+    <section class="stack"><div class="spread"><h2>Exporterade filer</h2>
+      <label class="row" style="gap:6px;font-size:13px"><input type="checkbox" data-expall ${allExp ? "checked" : ""} style="accent-color:var(--accent)">Alla förslag</label></div>
+      <div class="files">${fileRows || `<p class="muted" style="margin:0">${allExp ? "Inga exporter i projektet ännu." : "Inga exporter ännu för det här förslaget."}</p>`}</div></section>
     <div class="push stack" style="gap:10px">
       ${exportWhere()}
       <button class="btn primary big" data-act="export-queue" ${state.exportPlats && state.exportPlats.length ? "" : "disabled"}>${icon("download", 18)}Exportera ${(state.exportPlats || []).length * (state.exportLangs || ["sv"]).length > 1 ? `${(state.exportPlats || []).length * (state.exportLangs || ["sv"]).length} filmer` : "filmen"} (${state.exportRes === "4k" ? "4K" : state.exportRes})</button>
@@ -1359,7 +1365,7 @@ document.addEventListener("click", async (ev) => {
   if (d.export) { state.exportProp = d.export; state.view = "export"; return render(); }
   if (d.pick) { state.exportProp = d.pick; return render(); }
   if (d.res) { state.exportRes = d.res; return render(); }
-  if (d.reveal) return reveal(state.exportProp, d.reveal);
+  if (d.reveal) return reveal(d.revprop || state.exportProp, d.reveal);
   if (d.show) { state.shown = [d.show, ...state.shown.filter((x) => x !== d.show)].slice(0, 3); saveShown(); return render(); }
   switch (d.act) {
     case "new-import": return newImport(await choosePaths("folder"));

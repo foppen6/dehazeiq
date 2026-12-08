@@ -1184,6 +1184,35 @@ class Handler(BaseHTTPRequestHandler):
                                                                          int(body.get("i", 0)))})
                 except editor.EditError as e:
                     raise ApiError(str(e))
+            if verb == "delexport":  # ta bort en exporterad film (och dess omslag, undertexter, bildtext)
+                name = str(body.get("file") or "")
+                f = (p.renders / name).resolve()
+                if p.renders.resolve() not in f.parents:
+                    raise ApiError("Filen finns inte", HTTPStatus.NOT_FOUND)
+                siblings = [f] + ([f.with_suffix(x) for x in (".srt", ".omslag.jpg", ".text.txt", ".musik.txt", ".otio")]
+                                  if f.suffix.lower() == ".mp4" else [])
+                removed = []
+                dest = None
+                if body.get("copy"):
+                    try:
+                        dest = prefs.export_dir(p.data["name"])
+                    except OSError:
+                        dest = None
+                for x in siblings:
+                    for cand in [x] + ([dest / x.name] if dest else []):
+                        if cand.exists():
+                            try:
+                                cand.unlink()
+                                removed.append(cand.name)
+                            except OSError as e:
+                                raise ApiError(f"Kunde inte ta bort {cand.name}: {e}")
+                with project_lock():
+                    p.reload()
+                    pr = p.proposal(prop_id)
+                    gone = {x.name for x in siblings}
+                    r = {k: v for k, v in (pr.get("renders") or {}).items() if not (isinstance(v, str) and v in gone)}
+                    p.update_proposal(prop_id, renders=r)
+                return self._json({"removed": removed, "proposal": p.proposal(prop_id)})
             if verb == "reveal":
                 name = body.get("file", "")
                 f = (p.renders / name).resolve()
