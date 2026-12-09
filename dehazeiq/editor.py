@@ -28,7 +28,8 @@ def _snapshot(prop):
     return {"shots": copy.deepcopy(prop["shots"]), "grade": copy.deepcopy(prop.get("grade")),
             "effects": copy.deepcopy(prop.get("effects")), "title": prop.get("title"),
             "overlays": copy.deepcopy(prop.get("overlays")), "match": copy.deepcopy(prop.get("match")),
-            "musicinfo": {k: copy.deepcopy(prop.get(k)) for k in MUSIC_KEYS}}
+            "musicinfo": {k: copy.deepcopy(prop.get(k)) for k in MUSIC_KEYS},
+            "credit_hidden": bool(prop.get("credit_hidden"))}
 
 
 def set_music(project, prop, m):
@@ -144,6 +145,8 @@ def apply(project, prop, op, args):
                 prop.pop("match", None)
             else:
                 prop["match"] = snap["match"]
+        if "credit_hidden" in snap:
+            prop["credit_hidden"] = snap["credit_hidden"]
         if "musicinfo" in snap:
             for k, v in snap["musicinfo"].items():
                 if v is None:
@@ -169,6 +172,11 @@ def apply(project, prop, op, args):
         if fx.get("freeze"):
             fx["freeze"] = round(min(0.9, s["duration"] * 0.4), 2)
         _fit_source(project, s)
+    elif op == "credit":  # sluttexten med musiktacket: visa/dölj eller ändra texten
+        if "show" in args:
+            prop["credit_hidden"] = not bool(args["show"])
+        if "text" in args:
+            prop["music_credit"] = " ".join(str(args["text"] or "").split())[:200]
     elif op == "music":
         from . import musiclib
         tid = str(args.get("track") or "auto")

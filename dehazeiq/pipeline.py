@@ -459,8 +459,7 @@ def render_proposal(progress, pid, prop_id, resolution="preview", lang="sv", pla
             result["caption"] = cap["full"]
             if pr.get("caption_file", True):
                 ct = out.with_suffix(".text.txt")
-                credit = (prop.get("music_credit") or "").strip()
-                ct.write_text(cap["full"] + (f"\n\n{credit}" if credit else "") + "\n", "utf-8")
+                ct.write_text(cap["full"] + "\n", "utf-8")
                 result["caption_file"] = ct.name
         except Exception as e:  # noqa: BLE001
             print("Bildtexten kunde inte göras:", e)

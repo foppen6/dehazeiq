@@ -728,3 +728,8 @@ kbd { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 
 .file .grow b { display: block; }
 .panel { min-width: 0; overflow-x: hidden; }
 .panel .xwhere .row { flex-wrap: wrap; }
+
+.creditrow { border: 1px dashed var(--line-2); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.creditrow.off { opacity: .6; }
+.ovbar.st-credit { background: color-mix(in srgb, var(--warn) 30%, var(--raised)); border-style: dashed; }
+.creditrow.flash { box-shadow: 0 0 0 2px var(--accent); }

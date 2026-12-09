@@ -48,6 +48,7 @@ const HELP = [
       <li><b>Färg:</b> färdiga looks, före/efter och <i>färgmatchning</i> så att alla klipp ser lika ut.</li>
       <li><b>Beskärning:</b> AI:n beskär tajt eller zoomar ut till formatet – justera per klipp.</li>
       <li><b>Musik:</b> välj låt i menyn eller <i>Annan låt (AI väljer)</i> – klippen flyttas till nya takten.</li>
+      <li><b>Sluttext (musiktack):</b> gratis musik med CC BY-licens kräver att upphovspersonen nämns, så en liten text läggs längst ner i slutet. Den syns som <i>Musiktack</i> i textspåret och under fliken Text – där kan du ändra eller dölja den (tacket står då i bildtexten till inlägget i stället).</li>
       <li>Allt går att <b>ångra</b> (⌘Z / Ctrl+Z).</li>
     </ul>` },
   { id: "export", title: "Exportera", icon: "download", body: `

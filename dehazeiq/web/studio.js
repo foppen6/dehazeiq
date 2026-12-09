@@ -954,6 +954,10 @@ function ovBars(p, total) {
   const items = [];
   const title = (p.effects || {}).title;
   if (title && p.shots.length) items.push({ a: 0, b: Math.min(3.5, p.shots[0].duration), html: (l, w, top) => `<button class="ovbar st-title" data-act="ed-title-focus" style="left:${l}%;width:${w}%;top:${top}px" title="Titel: ${esc(title)}">${esc(title)}</button>` });
+  if (p.music_credit && p.music && !p.credit_hidden && p.shots.length && !(((P().settings || {}).effects || {}).credits === false)) {
+    const last = p.shots[p.shots.length - 1];
+    items.push({ a: Number(last.at) || Math.max(0, total - last.duration), b: total, html: (l, w, top) => `<button class="ovbar st-credit" data-act="ed-credit-focus" style="left:${l}%;width:${w}%;top:${top}px" title="Sluttext: ${esc(p.music_credit)} – klicka för att ändra eller dölja">Musiktack</button>` });
+  }
   (p.overlays || []).forEach((o) => {
     const s = at[o.shot_uid];
     if (!s) return;
@@ -1036,10 +1040,35 @@ function freeTextsForm(p) {
     <div class="spread" style="align-items:center"><span class="flabel">Alla texter · ${sorted.length}</span>
       ${nAuto ? `<button class="btn small" data-act="ov-clear-auto">Ta bort AI:ns ${nAuto}</button>` : ""}</div>
     ${items || '<span class="muted" style="font-size:13px">Inga texter i filmen än.</span>'}
+    ${creditRow(p)}
     <button class="btn small" data-act="ov-add">+ Lägg till text på klipp ${state.ed.i + 1}${n ? "" : ""}</button>
     ${tpl}
     ${speechSection(p)}</div>`;
 }
+
+// sluttexten med musiktacket ("Musik: … – CC BY") läggs på i slutet av filmen vid export
+function creditRow(p) {
+  if (!p.music_credit || !p.music) return "";
+  const on = !p.credit_hidden && !(((P().settings || {}).effects || {}).credits === false);
+  return `<div class="ovitem creditrow ${on ? "" : "off"}">
+    <div class="spread" style="gap:8px;align-items:center">
+      <span class="stack" style="gap:2px;min-width:0"><b style="font-size:13px">Sluttext – musiktack <span class="muted" style="font-weight:400">· sista ${p.shots.length ? "klippet" : ""}, längst ner</span></b>
+        <input class="field" data-credittext value="${esc(p.music_credit)}" aria-label="Sluttextens text" style="font-size:13px;margin-top:4px"></span>
+      <button class="btn small ${on ? "" : "primary"}" data-creditshow="${on ? "0" : "1"}">${on ? "Dölj" : "Visa"}</button></div>
+    <small class="muted">Låten kräver att upphovspersonen nämns (${esc((p.music_license && (p.music_license.code || p.music_license.kind)) || "licens")}). Döljer du sluttexten står tacket i bildtexten till inlägget i stället.</small></div>`;
+}
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest && ev.target.closest("[data-creditshow]");
+  if (!t) return;
+  ev.preventDefault(); ev.stopPropagation();
+  await edit("credit", { show: t.dataset.creditshow === "1" });
+  render();
+}, true);
+document.addEventListener("change", async (ev) => {
+  if (!ev.target.matches || !ev.target.matches("[data-credittext]")) return;
+  await edit("credit", { text: ev.target.value });
+  render();
+});
 
 function speechSection(p) {
   const rows = speechRows(p);
@@ -1423,6 +1452,7 @@ document.addEventListener("click", async (ev) => {
     case "ed-undo": return edit("undo");
     case "ed-play": return togglePlayback();
     case "ed-keys": return showShortcuts();
+    case "ed-credit-focus": state.ed.tab = "text"; render(); setTimeout(() => { const r = document.querySelector(".creditrow"); if (r) { r.scrollIntoView({ block: "center" }); r.classList.add("flash"); } }, 60); return undefined;
     case "ed-delete": await edit("delete", { i: state.ed.i }); state.ed.i = Math.min(state.ed.i, edProp().shots.length - 1); return render();
     case "ed-autocenter": return edit("auto_center", { i: state.ed.i });
     case "ed-grade-reset": return edit("grade_reset_shot", { i: state.ed.i });

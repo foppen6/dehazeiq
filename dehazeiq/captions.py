@@ -127,4 +127,7 @@ def make(project, prop, platform="reels", lang="sv"):
     if platform in ("youtube", "facebook") and f["story"] and not en:
         text += "\n\n" + f["story"]
     full = (title + "\n\n" if title else "") + text + "\n\n" + " ".join(tags)
+    credit = (prop.get("music_credit") or "").strip()
+    if credit:  # CC BY kräver att upphovspersonen nämns – i filmen eller i inlägget
+        full += "\n\n" + credit
     return {"title": title, "text": text, "hashtags": tags, "full": full.strip()[:LIMITS.get(platform, (0, 2200))[1]]}
