@@ -113,6 +113,17 @@ def main():
     pr = editor.apply(p, pr, "credit", {"text": "Musik: Test – Testsson (CC BY)"})
     inv = render_mod.text_inventory(p, pr)
     check("textlistan visar musiktacket", any(x["kind"] == "credit" and "Testsson" in x["text"] for x in inv["items"]))
+    pr = editor.apply(p, pr, "title", {"text": "Testtitel"})
+    pr.setdefault("i18n", {})["en"] = {"title": "Test title"}
+    check("titeln i textlistan", any(x["kind"] == "title" for x in render_mod.text_inventory(p, pr)["items"]))
+    pr = editor.apply(p, pr, "title_remove", {})
+    check("ta bort titel", not any(x["kind"] in ("title", "endcard") and "itel" in x["text"]
+                                   for lg in ("sv", "en") for x in render_mod.text_inventory(p, pr, lg)["items"]))
+    tr = dict(pr, style="trailer", title="Trailertitel", promo={})
+    check("trailerns slutbild visar titeln", any(x["kind"] == "endcard" and "Trailertitel" in x["text"]
+                                                 for x in render_mod.text_inventory(p, dict(tr, end_title_hidden=False))["items"]))
+    check("ta bort titel från slutbilden", not any(x["kind"] == "endcard" for x in render_mod.text_inventory(p, tr)["items"]))
+    pr.pop("i18n", None)
     pr = editor.apply(p, pr, "dive_text", {"show": False})
     check("dölj dykdata", pr.get("dive_hidden") is True)
     pr = editor.apply(p, pr, "music", {"track": "none"})

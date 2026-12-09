@@ -788,7 +788,8 @@ def render(project, proposal, resolution="preview", out_path=None, progress=None
             (tmp / "subtitle.txt").write_text(loc["subtitle"], "utf-8")
     units = (project.data.get("settings") or {}).get("units", "metric")
 
-    if variant == "trailer" and not (promo.get("cta") or promo.get("url") or promo.get("logo")):
+    if (variant == "trailer" and not proposal.get("end_title_hidden")
+            and not (promo.get("cta") or promo.get("url") or promo.get("logo"))):
         promo = dict(promo, cta=loc["title"] or (proposal.get("title") or ""))  # titeln som slutbild
     endcard = bool(variant and promo.get("endcard", True)
                    and (promo.get("cta") or promo.get("url") or promo.get("logo")))
@@ -1368,10 +1369,12 @@ def text_inventory(project, proposal, lang="sv"):
                         "fix": "Ändra under fliken Reklam."})
         for x in promo.get("points") or []:
             out.append({"kind": "promo", "start": 3, "end": total, "text": x, "src": "Säljpunkt", "fix": "Ändra under fliken Reklam."})
-        cta = promo.get("cta") or (loc["title"] if style.get("promo") == "trailer" and not (promo.get("url") or promo.get("logo")) else "")
+        end_title = (style.get("promo") == "trailer" and not proposal.get("end_title_hidden")
+                     and not (promo.get("cta") or promo.get("url") or promo.get("logo")))
+        cta = promo.get("cta") or ((loc["title"] or proposal.get("title") or "") if end_title else "")
         if cta or promo.get("url"):
             out.append({"kind": "endcard", "start": total, "end": total + ENDCARD_SECONDS,
-                        "text": " · ".join(x for x in (cta, promo.get("url")) if x), "src": "Slutbild (reklam)",
+                        "text": " · ".join(x for x in (cta, promo.get("url")) if x), "src": "Slutbild – filmens titel" if (end_title and not promo.get("cta")) else "Slutbild (reklam)",
                         "fix": "Ändra uppmaning/adress under fliken Reklam, eller stäng av slutbilden där."})
     if style.get("music_video") == "lyrics":
         for a, b, line in _lyric_cues(loc.get("lyrics") or [], proposal):

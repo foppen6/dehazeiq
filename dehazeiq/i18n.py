@@ -184,7 +184,8 @@ def localize(proposal, lang, clips_species=None, free=None):
             return text
         return fixed(text, lang) or free.get(text) or text
 
-    title = over.get("title") or tr(eff.get("title") or "")
+    # tömd titel ska vara borta på alla språk, även om en översättning finns sparad
+    title = (over.get("title") or tr(eff.get("title") or "")) if eff.get("title") else ""
     sub = eff.get("subtitle") or ""
     if sub and lang != "sv" and proposal.get("shots"):
         ts = [s.get("time") for s in proposal["shots"] if s.get("time")]

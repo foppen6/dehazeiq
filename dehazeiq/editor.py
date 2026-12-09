@@ -29,7 +29,8 @@ def _snapshot(prop):
             "effects": copy.deepcopy(prop.get("effects")), "title": prop.get("title"),
             "overlays": copy.deepcopy(prop.get("overlays")), "match": copy.deepcopy(prop.get("match")),
             "musicinfo": {k: copy.deepcopy(prop.get(k)) for k in MUSIC_KEYS},
-            "credit_hidden": bool(prop.get("credit_hidden")), "dive_hidden": bool(prop.get("dive_hidden"))}
+            "credit_hidden": bool(prop.get("credit_hidden")), "dive_hidden": bool(prop.get("dive_hidden")),
+            "end_title_hidden": bool(prop.get("end_title_hidden"))}
 
 
 def set_music(project, prop, m):
@@ -149,6 +150,8 @@ def apply(project, prop, op, args):
             prop["credit_hidden"] = snap["credit_hidden"]
         if "dive_hidden" in snap:
             prop["dive_hidden"] = snap["dive_hidden"]
+        if "end_title_hidden" in snap:
+            prop["end_title_hidden"] = snap["end_title_hidden"]
         if "musicinfo" in snap:
             for k, v in snap["musicinfo"].items():
                 if v is None:
@@ -176,6 +179,11 @@ def apply(project, prop, op, args):
         _fit_source(project, s)
     elif op == "dive_text":  # dykdata (djup/temperatur) i bild för den här filmen
         prop["dive_hidden"] = not bool(args.get("show"))
+    elif op == "end_title":  # trailerns slutbild med filmens titel
+        prop["end_title_hidden"] = not bool(args.get("show"))
+    elif op == "title_remove":  # ta bort titeln överallt: i början, på slutbilden och i översättningar
+        prop.setdefault("effects", {})["title"] = ""
+        prop["end_title_hidden"] = True
     elif op == "label_clear":  # gammal klippskylt (shot["text"]) som inte blivit en vanlig text
         i, s = shot_at()
         s.pop("text", None)

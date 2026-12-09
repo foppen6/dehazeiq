@@ -1074,7 +1074,8 @@ function textInventory(p) {
     dive: `<button class="btn small" data-invact="dive-off">Dölj dykdata i filmen</button>`,
     credit: `<button class="btn small" data-creditshow="0">Dölj</button>`,
     label: `<button class="btn small" data-invact="label" data-i="${x.i}">Ta bort</button>`,
-    title: `<button class="btn small" data-act="ed-title-focus">Ändra titel</button>`,
+    title: `<span class="row" style="gap:6px"><button class="btn small" data-act="ed-title-focus">Ändra</button><button class="btn small" data-invact="title-off">Ta bort titel</button></span>`,
+    endcard: /titel/.test(x.src) ? `<button class="btn small" data-invact="endtitle-off">Ta bort</button>` : "",
     subtitle: `<button class="btn small" data-act="ed-title-focus">Ändra</button>`,
     speech: `<button class="btn small" data-invact="speech-scroll">Visa repliker</button>`,
   }[x.kind] || "");
@@ -1094,6 +1095,8 @@ document.addEventListener("click", async (ev) => {
   if (t.dataset.invseek !== undefined) { setPlayhead(Number(t.dataset.invseek) + 0.05, { final: true }); state.ed.scrubMoved = false; render(); return requestShotPreview(150); }
   const a = t.dataset.invact;
   if (a === "dive-off") { await edit("dive_text", { show: false }); toast("Dykdata döljs i den här filmen. Ångra med ⌘Z.", true); }
+  if (a === "title-off") { await edit("title_remove", {}); toast("Titeln är borttagen ur filmen. Ångra med ⌘Z.", true); }
+  if (a === "endtitle-off") { await edit("end_title", { show: false }); toast("Titeln visas inte längre på slutbilden. Ångra med ⌘Z.", true); }
   if (a === "label") { await edit("label_clear", { i: Number(t.dataset.i) }); }
   if (a === "speech-scroll") { const el = document.querySelector(".speechsec, [data-speechsec]"); if (el) el.scrollIntoView({ block: "center" }); return undefined; }
   return render();
@@ -1184,7 +1187,11 @@ function promoForm(p) {
   const empty = !d.hook && !d.points && !d.cta && !d.url && !d.logo;
   const nPromo = (P().proposals || []).filter((x) => x.id !== p.id && x.promo && (x.style === "trailer") === trailer).length;
   const logoName = d.logo ? d.logo.split(/[\\/]/).pop() : "";
-  return `<p class="muted" style="margin:0;font-size:13px">${trailer ? "Texterna är valfria. Utan egen slutbild visas filmens titel." : "Allt är valfritt och kan ändras när som helst – samma film kan användas för olika erbjudanden."}</p>
+  const endT = trailer && !d.cta && !d.url && !d.logo;
+  const endRow = endT ? (p.end_title_hidden
+    ? `<div class="row" style="gap:8px;font-size:13px"><span class="muted">Slutbilden visar ingen titel.</span><button class="btn small" data-act="ed-endtitle-on">Visa titeln igen</button></div>`
+    : `<div class="row" style="gap:8px;font-size:13px"><span>Slutbilden visar filmens titel${p.title ? ` ”${esc(p.title)}”` : ""}.</span><button class="btn small" data-act="ed-endtitle-off">Ta bort</button></div>`) : "";
+  return endRow + `<p class="muted" style="margin:0;font-size:13px">${trailer ? "Texterna är valfria. Utan egen slutbild visas filmens titel." : "Allt är valfritt och kan ändras när som helst – samma film kan användas för olika erbjudanden."}</p>
     ${empty && last ? `<button class="btn small" data-act="promo-last">Fyll i senast använda texter</button>` : ""}
     <label class="stack" style="gap:6px"><span class="flabel">${trailer ? "Inledande text" : "Krok – de första sekunderna"}</span>
       <textarea class="field" rows="2" data-promo="hook" maxlength="120" placeholder="${trailer ? "I mörkret under ytan …" : "Dyk med oss i Gullmarsfjorden"}">${esc(d.hook)}</textarea></label>
@@ -1544,7 +1551,9 @@ document.addEventListener("click", async (ev) => {
     case "ed-title": return edit("title", { text: $("#edTitle").value });
     case "ed-text": return edit("text", { i: state.ed.i, kind: $("#edTxtKind").value, text: $("#edTxt").value, sub: $("#edTxtSub").value });
     case "ed-text-clear": return edit("text", { i: state.ed.i, text: "" });
-    case "ed-title-clear": return edit("title", { text: "" });
+    case "ed-title-clear": return edit("title_remove", {});
+    case "ed-endtitle-off": return edit("end_title", { show: false });
+    case "ed-endtitle-on": return edit("end_title", { show: true });
     case "ed-match-ref": await edit("match", { ref: state.ed.i }); return loadMatchInfo();
     case "ed-match-auto": await edit("match", { ref: "auto" }); return loadMatchInfo();
     case "ed-cover": await edit("cover", { i: state.ed.i, at: 0.45 }); return toast("Omslagsbilden sparas bredvid filmen vid export, med texterna.", true);
