@@ -109,6 +109,12 @@ def main():
     check("dölj sluttexten", pr.get("credit_hidden") is True)
     pr = editor.apply(p, pr, "undo", {})
     check("ångra dölj sluttext", not pr.get("credit_hidden"))
+    from dehazeiq import render as render_mod
+    pr = editor.apply(p, pr, "credit", {"text": "Musik: Test – Testsson (CC BY)"})
+    inv = render_mod.text_inventory(p, pr)
+    check("textlistan visar musiktacket", any(x["kind"] == "credit" and "Testsson" in x["text"] for x in inv["items"]))
+    pr = editor.apply(p, pr, "dive_text", {"show": False})
+    check("dölj dykdata", pr.get("dive_hidden") is True)
     pr = editor.apply(p, pr, "music", {"track": "none"})
     check("ingen musik", not pr.get("music"))
     pr = editor.apply(p, pr, "undo", {})

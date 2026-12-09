@@ -762,7 +762,7 @@ def render(project, proposal, resolution="preview", out_path=None, progress=None
     if style.get("no_text"):
         on = dict(on, title=False, labels=False)
     title = None
-    dive_on = bool(on.get("divedata") and (project.data.get("divelog") or {}).get("dives"))
+    dive_on = bool(on.get("divedata") and (project.data.get("divelog") or {}).get("dives")) and not proposal.get("dive_hidden")
     promo = loc.get("promo") or {}
     variant = style.get("promo")
     has_promo = bool(variant and (promo.get("hook") or promo.get("points") or promo.get("cta") or promo.get("url")))
@@ -1303,3 +1303,78 @@ def write_srt(project, proposal, path, lang="sv", free=None):
     Path(path).write_text("".join(f"{k + 1}\n{ts(a)} --> {ts(b)}\n{t}\n\n" for k, (a, b, t) in enumerate(cues)),
                           "utf-8")
     return True
+
+
+def text_inventory(project, proposal, lang="sv"):
+    """Allt som kommer att synas som text i den exporterade filmen, med tider och var det kommer ifrån.
+    Samma regler som render() – används av redigeraren för att visa och stänga av varje källa."""
+    from . import i18n, whisper as whisper_mod, texts as texts_mod
+    style = STYLES.get(proposal.get("style"), {})
+    on = fx_mod.enabled(project.data.get("settings"))
+    loc = i18n.localize(proposal, lang, {}, {})
+    clips = {c["id"]: c for c in project.clips()}
+    shots = proposal.get("shots") or []
+    total = sum(float(x.get("duration") or 0) for x in shots)
+    out = []
+    if style.get("no_text"):
+        on = dict(on, title=False, labels=False)
+    if on.get("title") and loc["title"] and shots:
+        out.append({"kind": "title", "start": 0.3, "end": min(3.6, shots[0]["duration"]), "text": loc["title"],
+                    "src": "Titel", "fix": "Ändra eller töm titeln under fliken Film, eller stäng av Effekter › Titel."})
+        if loc["subtitle"]:
+            out.append({"kind": "subtitle", "start": 0.3, "end": min(3.6, shots[0]["duration"]), "text": loc["subtitle"],
+                        "src": "Undertitel (datum)", "fix": "Töm undertiteln under fliken Film."})
+    for a, b, it in texts_mod.timeline(proposal):
+        if it.get("auto") and not on.get("labels", True):
+            continue
+        out.append({"kind": "overlay", "id": it.get("id"), "start": round(a, 2), "end": round(min(b, total), 2),
+                    "text": it.get("text") or "", "src": "AI-text" if it.get("auto") else "Egen text",
+                    "fix": "Ändra eller ta bort i listan ovan."})
+    if on.get("labels", True):
+        for i, tx in enumerate(loc["shots"]):
+            if tx and tx.get("text") and i < len(shots):
+                a = float(shots[i].get("at", 0))
+                out.append({"kind": "label", "i": i, "start": round(a + 0.5, 2), "end": round(a + shots[i]["duration"], 2),
+                            "text": tx["text"], "src": "Klippets skylt", "fix": "Tas bort med knappen här."})
+    talk = not style.get("no_text") and style.get("music_video") != "lyrics"
+    if talk and on.get("speech", True):
+        for a, b, line in whisper_mod.subtitle_cues(proposal, clips):
+            out.append({"kind": "speech", "start": a, "end": b, "text": line, "src": "Undertext från tal",
+                        "fix": "Rätta eller ta bort repliken under Undertexter från tal, eller stäng av talundertexter."})
+    dive_on = bool(on.get("divedata") and (project.data.get("divelog") or {}).get("dives")) \
+        and not proposal.get("dive_hidden") and not style.get("promo") and not style.get("music_video")
+    if dive_on:
+        from . import divelog
+        units = (project.data.get("settings") or {}).get("units", "metric")
+        for i, sh in enumerate(shots):
+            mid = sh["src_start"] + (sh["src_end"] - sh["src_start"]) / 2
+            dd = divelog.at(project, sh["clip_id"], mid)
+            if dd and dd[0] >= 0.5:
+                a = float(sh.get("at", 0))
+                out.append({"kind": "dive", "i": i, "start": a, "end": a + sh["duration"],
+                            "text": i18n.dive_text(dd[0], dd[1], lang, units), "src": "Dykdata från dykloggen",
+                            "fix": "Dölj dykdata i den här filmen med knappen här."})
+    credit = (proposal.get("music_credit") or "") if (on.get("credits", True) and not style.get("no_music")
+                                                     and not proposal.get("credit_hidden")) else ""
+    if credit and shots:
+        last = shots[-1]
+        a = float(last.get("at", 0)) + max(0.2, last["duration"] - 3.5)
+        out.append({"kind": "credit", "start": round(a, 2), "end": round(total, 2), "text": credit,
+                    "src": "Musiktack (sluttext)", "fix": "Dölj eller ändra raden Sluttext – musiktack."})
+    promo = loc.get("promo") or {}
+    if style.get("promo"):
+        if promo.get("hook"):
+            out.append({"kind": "promo", "start": 0.2, "end": 2.8, "text": promo["hook"], "src": "Reklamens krok",
+                        "fix": "Ändra under fliken Reklam."})
+        for x in promo.get("points") or []:
+            out.append({"kind": "promo", "start": 3, "end": total, "text": x, "src": "Säljpunkt", "fix": "Ändra under fliken Reklam."})
+        cta = promo.get("cta") or (loc["title"] if style.get("promo") == "trailer" and not (promo.get("url") or promo.get("logo")) else "")
+        if cta or promo.get("url"):
+            out.append({"kind": "endcard", "start": total, "end": total + ENDCARD_SECONDS,
+                        "text": " · ".join(x for x in (cta, promo.get("url")) if x), "src": "Slutbild (reklam)",
+                        "fix": "Ändra uppmaning/adress under fliken Reklam, eller stäng av slutbilden där."})
+    if style.get("music_video") == "lyrics":
+        for a, b, line in _lyric_cues(loc.get("lyrics") or [], proposal):
+            out.append({"kind": "lyric", "start": a, "end": b, "text": line, "src": "Sångtext", "fix": "Ändra under fliken Sångtext."})
+    out.sort(key=lambda x: x["start"])
+    return {"items": out, "total": round(total, 2)}

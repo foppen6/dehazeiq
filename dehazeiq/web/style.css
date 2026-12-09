@@ -733,3 +733,14 @@ kbd { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 
 .creditrow.off { opacity: .6; }
 .ovbar.st-credit { background: color-mix(in srgb, var(--warn) 30%, var(--raised)); border-style: dashed; }
 .creditrow.flash { box-shadow: 0 0 0 2px var(--accent); }
+
+/* annan text i filmen */
+.invbox { border: 1px solid var(--line-2); border-radius: 10px; padding: 10px; }
+.invbox summary { cursor: pointer; font-weight: 600; font-size: 13px; }
+.invbox.flash { box-shadow: 0 0 0 2px var(--accent); }
+.invgrp { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: 1px solid var(--line); }
+.invrow { display: flex; gap: 10px; align-items: center; text-align: left; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 3px 4px; border-radius: 6px; cursor: pointer; min-width: 0; }
+.invrow:hover { background: var(--raised); }
+.ovbar.st-src { background: color-mix(in srgb, var(--text-2) 22%, var(--raised)); border-style: dotted; font-size: 11px; }
+.ovbar.st-dive { background: color-mix(in srgb, #3BC8D8 25%, var(--raised)); }
+.ovbar.st-speech { background: color-mix(in srgb, #F5B94A 25%, var(--raised)); }

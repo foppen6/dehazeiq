@@ -29,7 +29,7 @@ def _snapshot(prop):
             "effects": copy.deepcopy(prop.get("effects")), "title": prop.get("title"),
             "overlays": copy.deepcopy(prop.get("overlays")), "match": copy.deepcopy(prop.get("match")),
             "musicinfo": {k: copy.deepcopy(prop.get(k)) for k in MUSIC_KEYS},
-            "credit_hidden": bool(prop.get("credit_hidden"))}
+            "credit_hidden": bool(prop.get("credit_hidden")), "dive_hidden": bool(prop.get("dive_hidden"))}
 
 
 def set_music(project, prop, m):
@@ -147,6 +147,8 @@ def apply(project, prop, op, args):
                 prop["match"] = snap["match"]
         if "credit_hidden" in snap:
             prop["credit_hidden"] = snap["credit_hidden"]
+        if "dive_hidden" in snap:
+            prop["dive_hidden"] = snap["dive_hidden"]
         if "musicinfo" in snap:
             for k, v in snap["musicinfo"].items():
                 if v is None:
@@ -172,6 +174,11 @@ def apply(project, prop, op, args):
         if fx.get("freeze"):
             fx["freeze"] = round(min(0.9, s["duration"] * 0.4), 2)
         _fit_source(project, s)
+    elif op == "dive_text":  # dykdata (djup/temperatur) i bild för den här filmen
+        prop["dive_hidden"] = not bool(args.get("show"))
+    elif op == "label_clear":  # gammal klippskylt (shot["text"]) som inte blivit en vanlig text
+        i, s = shot_at()
+        s.pop("text", None)
     elif op == "credit":  # sluttexten med musiktacket: visa/dölj eller ändra texten
         if "show" in args:
             prop["credit_hidden"] = not bool(args["show"])

@@ -954,6 +954,10 @@ function ovBars(p, total) {
   const items = [];
   const title = (p.effects || {}).title;
   if (title && p.shots.length) items.push({ a: 0, b: Math.min(3.5, p.shots[0].duration), html: (l, w, top) => `<button class="ovbar st-title" data-act="ed-title-focus" style="left:${l}%;width:${w}%;top:${top}px" title="Titel: ${esc(title)}">${esc(title)}</button>` });
+  const inv = (ensureInv(p) || { items: [] }).items;
+  inv.filter((x) => ["dive", "speech", "label", "subtitle", "endcard", "lyric", "promo"].includes(x.kind)).forEach((x) => {
+    items.push({ a: x.start, b: Math.min(total, Math.max(x.start + 0.4, x.end)), html: (l, w, top) => `<button class="ovbar st-src st-${x.kind}" data-act="ed-inv-focus" style="left:${l}%;width:${w}%;top:${top}px" title="${esc(x.src)}: ${esc(x.text)} – klicka för att se var den kommer ifrån">${esc(x.text)}</button>` });
+  });
   if (p.music_credit && p.music && !p.credit_hidden && p.shots.length && !(((P().settings || {}).effects || {}).credits === false)) {
     const last = p.shots[p.shots.length - 1];
     items.push({ a: Number(last.at) || Math.max(0, total - last.duration), b: total, html: (l, w, top) => `<button class="ovbar st-credit" data-act="ed-credit-focus" style="left:${l}%;width:${w}%;top:${top}px" title="Sluttext: ${esc(p.music_credit)} – klicka för att ändra eller dölja">Musiktack</button>` });
@@ -1041,10 +1045,59 @@ function freeTextsForm(p) {
       ${nAuto ? `<button class="btn small" data-act="ov-clear-auto">Ta bort AI:ns ${nAuto}</button>` : ""}</div>
     ${items || '<span class="muted" style="font-size:13px">Inga texter i filmen än.</span>'}
     ${creditRow(p)}
+    ${textInventory(p)}
     <button class="btn small" data-act="ov-add">+ Lägg till text på klipp ${state.ed.i + 1}${n ? "" : ""}</button>
     ${tpl}
     ${speechSection(p)}</div>`;
 }
+
+// Allt som syns som text i den färdiga filmen – även det som inte är "egna texter"
+function ensureInv(p) {
+  const key = `${p.id}|${state.ed.stamp}`;
+  if (state.ed.invKey !== key) {
+    state.ed.invKey = key;
+    api("POST", `/api/p/${state.pid}/proposal/${p.id}/textlist`, {}).then((r) => {
+      if (state.ed.invKey !== key) return;
+      state.ed.inv = r; if (state.view === "edit") render();
+    }).catch(() => {});
+  }
+  return state.ed.inv && state.ed.invKey === key ? state.ed.inv : null;
+}
+function textInventory(p) {
+  const inv = ensureInv(p);
+  if (!inv) return "";
+  const other = inv.items.filter((x) => x.kind !== "overlay");
+  if (!other.length) return "";
+  const groups = {};
+  other.forEach((x) => { (groups[x.src] = groups[x.src] || []).push(x); });
+  const act = (x) => ({
+    dive: `<button class="btn small" data-invact="dive-off">Dölj dykdata i filmen</button>`,
+    credit: `<button class="btn small" data-creditshow="0">Dölj</button>`,
+    label: `<button class="btn small" data-invact="label" data-i="${x.i}">Ta bort</button>`,
+    title: `<button class="btn small" data-act="ed-title-focus">Ändra titel</button>`,
+    subtitle: `<button class="btn small" data-act="ed-title-focus">Ändra</button>`,
+    speech: `<button class="btn small" data-invact="speech-scroll">Visa repliker</button>`,
+  }[x.kind] || "");
+  const rows = Object.entries(groups).map(([src, xs]) => `<div class="invgrp">
+      <div class="spread" style="gap:8px"><b style="font-size:13px">${esc(src)} <span class="muted" style="font-weight:400">· ${xs.length}</span></b>${act(xs[0])}</div>
+      ${xs.slice(0, 6).map((x) => `<button class="invrow" data-invseek="${x.start}"><span class="num muted">${fmtTC(x.start)}</span><span class="ell">${esc(x.text)}</span></button>`).join("")}
+      ${xs.length > 6 ? `<small class="muted">… och ${xs.length - 6} till</small>` : ""}
+      <small class="muted">${esc(xs[0].fix || "")}</small></div>`).join("");
+  return `<details class="invbox" ${state.ed.invOpen ? "open" : ""} data-invdetails><summary>Annan text i filmen (${other.length}) – dykdata, talundertexter, titel, sluttext …</summary>
+    <p class="muted" style="margin:6px 0;font-size:12px">Allt här syns i den exporterade filmen utöver texterna ovan. Klicka på en rad för att hoppa dit.</p>${rows}</details>`;
+}
+document.addEventListener("toggle", (ev) => { if (ev.target.matches && ev.target.matches("[data-invdetails]")) state.ed.invOpen = ev.target.open; }, true);
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest && ev.target.closest("[data-invact], [data-invseek]");
+  if (!t) return;
+  ev.preventDefault(); ev.stopPropagation();
+  if (t.dataset.invseek !== undefined) { setPlayhead(Number(t.dataset.invseek) + 0.05, { final: true }); state.ed.scrubMoved = false; render(); return requestShotPreview(150); }
+  const a = t.dataset.invact;
+  if (a === "dive-off") { await edit("dive_text", { show: false }); toast("Dykdata döljs i den här filmen. Ångra med ⌘Z.", true); }
+  if (a === "label") { await edit("label_clear", { i: Number(t.dataset.i) }); }
+  if (a === "speech-scroll") { const el = document.querySelector(".speechsec, [data-speechsec]"); if (el) el.scrollIntoView({ block: "center" }); return undefined; }
+  return render();
+}, true);
 
 // sluttexten med musiktacket ("Musik: … – CC BY") läggs på i slutet av filmen vid export
 function creditRow(p) {
@@ -1074,7 +1127,7 @@ function speechSection(p) {
   const rows = speechRows(p);
   if (!rows.length) return "";
   const on = effectsOn().speech !== false;
-  return `<div class="stack" style="gap:8px;padding-top:12px;border-top:1px solid var(--line)">
+  return `<div class="stack speechsec" style="gap:8px;padding-top:12px;border-top:1px solid var(--line)">
     <div class="spread" style="align-items:center"><span class="flabel">Talundertexter · ${rows.length}</span>
       <button class="btn small" data-effect="speech">${on ? "Stäng av" : "Slå på"}</button></div>
     <span class="muted" style="font-size:12px">Det Whisper hörde. Rätta orden här – ändringen gäller klippet i alla filmer.</span>
@@ -1452,6 +1505,7 @@ document.addEventListener("click", async (ev) => {
     case "ed-undo": return edit("undo");
     case "ed-play": return togglePlayback();
     case "ed-keys": return showShortcuts();
+    case "ed-inv-focus": state.ed.tab = "text"; state.ed.invOpen = true; render(); setTimeout(() => { const r = document.querySelector(".invbox"); if (r) { r.scrollIntoView({ block: "center" }); r.classList.add("flash"); } }, 60); return undefined;
     case "ed-credit-focus": state.ed.tab = "text"; render(); setTimeout(() => { const r = document.querySelector(".creditrow"); if (r) { r.scrollIntoView({ block: "center" }); r.classList.add("flash"); } }, 60); return undefined;
     case "ed-delete": await edit("delete", { i: state.ed.i }); state.ed.i = Math.min(state.ed.i, edProp().shots.length - 1); return render();
     case "ed-autocenter": return edit("auto_center", { i: state.ed.i });

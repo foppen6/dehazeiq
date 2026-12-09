@@ -1223,6 +1223,8 @@ class Handler(BaseHTTPRequestHandler):
                     f = dest / f.name
                 reveal(f)
                 return self._json({"ok": True})
+            if verb == "textlist":
+                return self._json(render.text_inventory(p, p.proposal(prop_id), body.get("lang") or "sv"))
             if verb == "caption":
                 prop = p.proposal(prop_id)
                 pf = body.get("platform") or prop.get("platform") or "reels"
