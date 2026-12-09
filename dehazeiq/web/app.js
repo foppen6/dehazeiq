@@ -1102,16 +1102,41 @@ function proposalGroups(list) {
 }
 
 /* ---------- vy: exportera ---------- */
+const isExported = (x) => Object.entries(x.renders || {}).some(([k, v]) => k !== "preview" && k !== "v" && typeof v === "string" && !/_preview/.test(v));
+// Exportlistan: favoriter, redan exporterade och de du själv lagt till – inte hela senaste omgången
+function exportList() {
+  const props = P().proposals || [];
+  const picks = state.exportPicks || (state.exportPicks = []);
+  const hidden = state.exportHidden || (state.exportHidden = []);
+  const out = [];
+  [...picks.map(propById), ...props.filter((x) => x.favorite), ...props.filter(isExported)]
+    .forEach((x) => { if (x && !out.includes(x) && (!hidden.includes(x.id) || picks.includes(x.id))) out.push(x); });
+  return out;
+}
 function viewExport() {
   const props = P().proposals || [];
-  if (!state.exportProp || !propById(state.exportProp)) state.exportProp = state.shown[0] || (props[0] && props[0].id);
+  if (state.exportProp && propById(state.exportProp) && !(state.exportPicks || []).includes(state.exportProp)) {
+    (state.exportPicks = state.exportPicks || []).unshift(state.exportProp);  // kom hit via Exportera på ett förslag
+    state.exportHidden = (state.exportHidden || []).filter((x) => x !== state.exportProp);
+  }
+  const list = exportList();
+  if (!state.exportProp || !list.some((x) => x.id === state.exportProp)) state.exportProp = list[0] && list[0].id;
   const p = propById(state.exportProp);
-  if (!p) return `<main class="main"><div class="empty">Skapa ett filmförslag först.</div></main>`;
-  const list = [];
-  [p, ...props.filter((x) => x.favorite), ...state.shown.map(propById)].forEach((x) => { if (x && !list.includes(x)) list.push(x); });
-  const choices = list.map((x, i) => `<button class="card-btn" data-pick="${x.id}" aria-pressed="${x.id === p.id}" style="flex-direction:row;align-items:center;gap:14px">
-      <img alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover" src="${x.shots[0] ? frameUrl(x.shots[0].clip_id, x.shots[0].src_start + 1, 120) : ""}">
-      <span class="stack" style="gap:2px"><b>${x.favorite ? '<span style="color:#FFD84A">★</span> ' : ""}${esc(x.title || x.style_label)}</b><small>${esc(x.style_label)} · ${x.n_shots} klipp · ${fmtDur(x.length)} · ${esc(x.format)}${x.renders && Object.keys(x.renders).some((k) => k !== "preview" && k !== "v") ? " · exporterad" : ""}</small></span></button>`).join("");
+  const others = props.filter((x) => !list.includes(x));
+  const addSel = others.length ? `<select class="selfield" data-expadd aria-label="Lägg till ett förslag" style="max-width:420px">
+      <option value="">+ Lägg till ett förslag att exportera …</option>${others.map((x) => `<option value="${x.id}">${esc(x.title || x.style_label)} · ${esc(x.style_label)} · ${fmtDur(x.length)} · ${esc(x.format)}</option>`).join("")}</select>` : "";
+  if (!p) {
+    return `<main class="main"><div class="head"><h1>Exportera</h1><p class="lead">Här visas förslagen du vill exportera: dina favoriter (★), de du redan exporterat och de du lägger till.</p></div>
+      <div class="empty stack" style="gap:12px;align-items:flex-start">${props.length ? `<span>Inga förslag valda för export än. Stjärnmärk förslag på sidan Förslag, tryck Exportera på ett förslag – eller lägg till ett här:</span>${addSel}` : "Skapa ett filmförslag först."}</div></main>`;
+  }
+  const choices = list.map((x) => `<div class="xrow">
+      <button class="card-btn" data-pick="${x.id}" aria-pressed="${x.id === p.id}" style="flex-direction:row;align-items:center;gap:14px;flex:1;min-width:0">
+        <img alt="" style="width:46px;height:46px;border-radius:8px;object-fit:cover;flex:none" src="${x.shots[0] ? frameUrl(x.shots[0].clip_id, x.shots[0].src_start + 1, 120) : ""}">
+        <span class="stack" style="gap:2px;min-width:0"><b class="ell">${esc(x.title || x.style_label)}</b><small class="ell">${esc(x.style_label)} · ${x.n_shots} klipp · ${fmtDur(x.length)} · ${esc(x.format)}${isExported(x) ? " · <b style='color:var(--good,#5DD39E);font-weight:600'>exporterad</b>" : ""}</small></span></button>
+      <button class="btn small icon favbtn" data-propfav="${x.id}" aria-pressed="${!!x.favorite}" title="${x.favorite ? "Favorit" : "Gör till favorit"}" aria-label="Favorit">${icon("star", 15)}</button>
+      <button class="btn small icon" data-exphide="${x.id}" title="Ta bort från exportlistan (förslaget finns kvar)" aria-label="Ta bort från exportlistan">${svgi(ICO.x, 15)}</button>
+      ${remote() ? "" : `<button class="btn small icon ${state.delAsk === x.id ? "danger" : ""}" data-propdel="${x.id}" title="${state.delAsk === x.id ? "Tryck igen för att radera förslaget" : "Radera förslaget helt"}" aria-label="Radera förslaget">${icon("trash", 15)}</button>`}
+    </div>`).join("");
   const resBtns = [["720p", "720p"], ["1080p", "1080p"], ["4k", "4K"]].map(([k, l]) => `<button data-res="${k}" aria-pressed="${state.exportRes === k}">${l}</button>`).join("");
   const busy = running("render");
   const j = job();
@@ -1122,13 +1147,15 @@ function viewExport() {
     .forEach(([k, name]) => files.push([k, name, x])));
   const delBtn = (name, x) => remote() ? "" : `<button class="btn small icon" data-delexp="${esc(name)}" data-delprop="${esc(x.id)}" aria-label="Ta bort ${esc(name)}" title="Ta bort filmen">${icon("trash", 14)}</button>`;
   const fileRows = files.map(([k, name, x]) => k === "otio"
-    ? `<div class="file"><span class="grow"><b>${esc(name)}</b><small class="muted">Tidslinje för DaVinci Resolve: Arkiv › Importera › Tidslinje</small></span>${remote() ? "" : `<button class="btn small" data-reveal="${esc(name)}" data-revprop="${esc(x.id)}">${revealLabel()}</button>`}${delBtn(name, x)}</div>`
-    : `<div class="file"><span class="grow"><b>${esc(name)}</b><small class="muted">${esc(k.toUpperCase())} · ${esc(x.format)}${allExp ? ` · ${esc(x.title || x.style_label)}` : ""}</small></span>${remote()
+    ? `<div class="file"><span class="grow"><b title="${esc(name)}">${esc(name)}</b><small class="muted">Tidslinje för DaVinci Resolve: Arkiv › Importera › Tidslinje</small></span>${remote() ? "" : `<button class="btn small" data-reveal="${esc(name)}" data-revprop="${esc(x.id)}">${revealLabel()}</button>`}${delBtn(name, x)}</div>`
+    : `<div class="file"><span class="grow"><b title="${esc(name)}">${esc(name)}</b><small class="muted">${esc(k.toUpperCase())} · ${esc(x.format)}${allExp ? ` · ${esc(x.title || x.style_label)}` : ""}</small></span>${remote()
         ? `<a class="btn small" href="${mediaUrl("renders", name)}" download="${esc(name)}">Spara på enheten</a>`
         : `<a class="btn small" target="_blank" rel="noopener" href="${mediaUrl("renders", name)}">Öppna</a><button class="btn small" data-reveal="${esc(name)}" data-revprop="${esc(x.id)}">${revealLabel()}</button>${delBtn(name, x)}`}</div>`).join("");
   const main = `<main class="main">
     <div class="head"><h1>Exportera filmen</h1><p class="lead">Renderas från originalfilerna i full kvalitet. En tidslinje (.otio) skapas samtidigt för finredigering.</p></div>
-    <section class="stack"><h2>Förslag</h2><div class="stack" style="gap:8px">${choices}</div></section>
+    <section class="stack"><div class="spread" style="gap:10px;flex-wrap:wrap"><h2>Förslag att exportera</h2>${addSel}</div>
+      <p class="muted" style="margin:0;font-size:13px">Dina favoriter (★), de du redan exporterat och de du lagt till. ✕ tar bort förslaget från listan, papperskorgen raderar det helt.</p>
+      <div class="stack" style="gap:8px">${choices}</div></section>
     ${exportPlatforms(p)}
     <section class="stack"><h2>Upplösning</h2><div class="seg" role="group" aria-label="Upplösning" style="grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px">${resBtns}</div>
       <p class="muted" style="margin:0;font-size:13px">Förslaget är gjort i ${esc(p.format)}. Andra plattformar får en anpassad kopia.</p></section>
@@ -1336,6 +1363,16 @@ document.addEventListener("click", async (ev) => {
       P().proposals = r.proposals;
       toast(`${r.removed} gamla förslag togs bort.`, true);
     } catch (e) { fail(e); }
+    return render();
+  }
+  if (d.exphide) {  // ta bort från exportlistan (förslaget finns kvar)
+    const x = propById(d.exphide);
+    state.exportPicks = (state.exportPicks || []).filter((id) => id !== d.exphide);
+    state.exportHidden = [...new Set([...(state.exportHidden || []), d.exphide])];
+    if (state.exportProp === d.exphide) state.exportProp = null;
+    if (x && x.favorite) {
+      try { const r = await api("POST", `/api/p/${state.pid}/proposal/${d.exphide}/favorite`, { on: false }); Object.assign(x, r.proposal || { favorite: false }); } catch (e) { fail(e); }
+    }
     return render();
   }
   if (d.propfav) {

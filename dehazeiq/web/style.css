@@ -720,3 +720,11 @@ kbd { font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 
 .xwhere.bad { border-color: var(--bad, #ff6b6b); }
 .xwhere .xpath { font-size: 13px; word-break: break-all; color: var(--text); }
 .xwhere svg { flex: none; color: var(--accent); margin-top: 2px; }
+
+/* exportlistan */
+.xrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.xrow .card-btn { min-width: 0; }
+.ell { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.file .grow b { display: block; }
+.panel { min-width: 0; overflow-x: hidden; }
+.panel .xwhere .row { flex-wrap: wrap; }

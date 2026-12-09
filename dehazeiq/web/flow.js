@@ -821,3 +821,12 @@ document.addEventListener("click", (ev) => {
   state.anSel = [...sel]; state.anLast = id;
   return render();
 }, true);
+
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (!t.matches || !t.matches("[data-expadd]") || !t.value) return;
+  state.exportPicks = [t.value, ...(state.exportPicks || []).filter((x) => x !== t.value)];
+  state.exportHidden = (state.exportHidden || []).filter((x) => x !== t.value);
+  state.exportProp = t.value;
+  render();
+});
